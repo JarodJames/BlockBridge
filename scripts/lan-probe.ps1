@@ -1,0 +1,106 @@
+# Sends the same LAN discovery request Minecraft sends (UDP 7551) and prints every world that
+# answers. Use it on a PC on the same network as the phone to find out whether discovery traffic
+# gets between the two at all, without Minecraft in the picture:
+#   powershell -ExecutionPolicy Bypass -File lan-probe.ps1                 # broadcast, like Minecraft
+#   powershell -ExecutionPolicy Bypass -File lan-probe.ps1 -Target 192.168.1.50   # straight to the phone
+param(
+    [string]$Target,
+    [int]$Seconds = 3
+)
+$ErrorActionPreference = 'Stop'
+
+# Wire format (see docs/PROTOCOL_FINDINGS.md):
+#   datagram = HMAC-SHA256(key, payload) || AES-256-ECB-PKCS7(key, payload), key = SHA-256(LE u64 0xdeadbeef)
+$key = [Security.Cryptography.SHA256]::Create().ComputeHash([byte[]](0xef, 0xbe, 0xad, 0xde, 0, 0, 0, 0))
+$hmac = [Security.Cryptography.HMACSHA256]::new($key)
+$aes = [Security.Cryptography.Aes]::Create()
+$aes.Mode = [Security.Cryptography.CipherMode]::ECB
+$aes.Padding = [Security.Cryptography.PaddingMode]::PKCS7
+$aes.Key = $key
+
+# Request payload: u16le length 20 | u16le id 0 | u64le sender | 8 zero bytes
+$sender = [BitConverter]::ToUInt64([Guid]::NewGuid().ToByteArray(), 0)
+$payload = New-Object byte[] 20
+[BitConverter]::GetBytes([uint16]20).CopyTo($payload, 0)
+[BitConverter]::GetBytes([uint64]$sender).CopyTo($payload, 4)
+$sealed = $aes.CreateEncryptor().TransformFinalBlock($payload, 0, $payload.Length)
+[byte[]]$packet = $hmac.ComputeHash($payload) + $sealed
+
+$targets = @()
+if ($Target) {
+    $targets += $Target
+} else {
+    $targets += '255.255.255.255'
+    # Windows may send 255.255.255.255 out of one interface only, so also hit each subnet's broadcast.
+    foreach ($a in Get-NetIPAddress -AddressFamily IPv4) {
+        if ($a.IPAddress -like '127.*' -or $a.IPAddress -like '169.254.*' -or $a.PrefixLength -ge 31) { continue }
+        $ip = [Net.IPAddress]::Parse($a.IPAddress).GetAddressBytes()
+        [Array]::Reverse($ip)
+        $n = [BitConverter]::ToUInt32($ip, 0)
+        $hostBits = [uint32]([math]::Pow(2, 32 - $a.PrefixLength) - 1)
+        $b = [BitConverter]::GetBytes([uint32]($n -bor $hostBits))
+        [Array]::Reverse($b)
+        $targets += ([Net.IPAddress]::new($b)).ToString() + " ($($a.InterfaceAlias), this PC is $($a.IPAddress)/$($a.PrefixLength))"
+    }
+}
+
+$udp = [Net.Sockets.UdpClient]::new(0)
+$udp.EnableBroadcast = $true
+foreach ($t in $targets) {
+    $addr = ($t -split ' ')[0]
+    try {
+        [void]$udp.Send($packet, $packet.Length, $addr, 7551)
+        Write-Host "Sent discovery request to ${t}:7551"
+    } catch {
+        Write-Host "Could not send to ${t}: $($_.Exception.Message)"
+    }
+}
+
+function Read-VarUInt([byte[]]$b, [ref]$i) {
+    $v = [long]0; $shift = 0
+    do { $x = $b[$i.Value]; $i.Value++; $v = $v -bor ([long]($x -band 0x7f) -shl $shift); $shift += 7 } while ($x -band 0x80)
+    $v
+}
+function Read-Str([byte[]]$b, [ref]$i) {
+    $len = [int](Read-VarUInt $b $i)
+    $s = [Text.Encoding]::UTF8.GetString($b, $i.Value, $len); $i.Value += $len; $s
+}
+
+Write-Host "Listening for $Seconds s..."
+$found = 0
+$deadline = (Get-Date).AddSeconds($Seconds)
+while ((Get-Date) -lt $deadline) {
+    if ($udp.Available -eq 0) { Start-Sleep -Milliseconds 50; continue }
+    $from = [Net.IPEndPoint]::new([Net.IPAddress]::Any, 0)
+    $data = $udp.Receive([ref]$from)
+    try {
+        if ($data.Length -lt 48 -or ($data.Length - 32) % 16 -ne 0) { throw "length $($data.Length)" }
+        $ct = $data[32..($data.Length - 1)]
+        $plain = $aes.CreateDecryptor().TransformFinalBlock($ct, 0, $ct.Length)
+        if ([BitConverter]::ToString($data, 0, 32) -ne [BitConverter]::ToString($hmac.ComputeHash($plain))) { throw 'checksum mismatch' }
+        $id = [BitConverter]::ToUInt16($plain, 2)
+        $who = [BitConverter]::ToUInt64($plain, 4)
+        if ($who -eq $sender) { continue }
+        if ($id -ne 1) { Write-Host "  $from sent packet type $id (not a world card)"; continue }
+        $hex = [Text.Encoding]::ASCII.GetString($plain, 24, $plain.Length - 24)
+        [byte[]]$sd = for ($k = 0; $k -lt $hex.Length; $k += 2) { [Convert]::ToByte($hex.Substring($k, 2), 16) }
+        $i = 1
+        $name = Read-Str $sd ([ref]$i)
+        $proto = Read-VarUInt $sd ([ref]$i); $proto = ($proto -shr 1) -bxor (-($proto -band 1))
+        $ver = Read-Str $sd ([ref]$i)
+        $level = Read-Str $sd ([ref]$i)
+        $found++
+        Write-Host "  WORLD from ${from}: '$level' / '$name' (version $ver, protocol $proto, card format $($sd[0]))"
+    } catch {
+        Write-Host "  $($data.Length)-byte packet from $from that isn't valid discovery: $_"
+    }
+}
+$udp.Close()
+
+if ($found -gt 0) {
+    Write-Host "`nDiscovery works between this PC and the host(s) above."
+} else {
+    Write-Host "`nNo world answered. Either the request never reached the phone (different subnet/VLAN,"
+    Write-Host "Wi-Fi client isolation, broadcast filtering) or the reply was blocked on the way back."
+    Write-Host "Try again with -Target <phone IP>; if that works, only broadcasts are being blocked."
+}
