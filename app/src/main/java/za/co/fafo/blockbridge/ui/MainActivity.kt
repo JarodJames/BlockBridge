@@ -31,19 +31,29 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import za.co.fafo.blockbridge.R
 import za.co.fafo.blockbridge.bridge.BridgeLog
+import za.co.fafo.blockbridge.bridge.LocalNetwork
 import za.co.fafo.blockbridge.data.Preset
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
 
-    /** The preset to start once the notification permission question is answered. */
+    /** The preset to start once the permission questions are answered. */
     private var pendingConnect: Preset? = null
     private var showBatteryDialog by mutableStateOf(false)
+    private var showLocalNetworkDialog by mutableStateOf(false)
 
-    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted) BridgeLog.w("UI", "Notification permission denied; the bridge still runs, without a visible notification")
-        pendingConnect?.let { startBridge(it) }
+    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result[Manifest.permission.POST_NOTIFICATIONS] == false) {
+            BridgeLog.w("UI", "Notification permission denied; the bridge still runs, without a visible notification")
+        }
+        val preset = pendingConnect
         pendingConnect = null
+        if (!LocalNetwork.granted(this)) {
+            BridgeLog.w("UI", "Local network permission denied; consoles can't reach the phone")
+            showLocalNetworkDialog = true
+            return@registerForActivityResult
+        }
+        preset?.let { startBridge(it) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,6 +104,23 @@ class MainActivity : ComponentActivity() {
                         dismissButton = { TextButton(onClick = { showBatteryDialog = false }) { Text("Not now") } },
                     )
                 }
+                if (showLocalNetworkDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showLocalNetworkDialog = false },
+                        title = { Text("Allow local network access") },
+                        text = {
+                            Text(
+                                "Consoles find and join the server through this phone over your Wi-Fi, and Android " +
+                                    "blocks that unless Block Bridge may use the local network. In Settings, open " +
+                                    "Permissions > Nearby devices and choose Allow, then tap Connect again.",
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showLocalNetworkDialog = false; openAppSettings() }) { Text("Open settings") }
+                        },
+                        dismissButton = { TextButton(onClick = { showLocalNetworkDialog = false }) { Text("Cancel") } },
+                    )
+                }
             }
         }
         // Only on a fresh launch, so rotating the screen does not reconnect.
@@ -124,14 +151,24 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun connect(preset: Preset) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
+        val missing = buildList {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            if (!LocalNetwork.granted(this@MainActivity)) add(LocalNetwork.PERMISSION)
+        }
+        if (missing.isNotEmpty()) {
             pendingConnect = preset
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            permissions.launch(missing.toTypedArray())
             return
         }
         startBridge(preset)
+    }
+
+    private fun openAppSettings() {
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()))
     }
 
     private fun startBridge(preset: Preset) {

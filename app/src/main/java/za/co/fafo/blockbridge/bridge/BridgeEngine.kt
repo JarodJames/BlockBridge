@@ -116,7 +116,9 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
         scope.launch { bindLoop() }
         refreshJob = scope.launch { statusLoop() }
         scope.launch {
+            var hadAccess: Boolean? = null
             while (isActive) {
+                hadAccess = checkLocalNetwork(hadAccess)
                 updateNetwork()
                 pruneSeen()
                 delay(2000)
@@ -161,6 +163,19 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
             warned = true
             delay(5000)
         }
+    }
+
+    /** Shows or clears the missing-permission error when access changes. Returns the current access. */
+    private fun checkLocalNetwork(previous: Boolean?): Boolean {
+        val granted = LocalNetwork.granted(context)
+        if (granted == previous) return granted
+        if (granted) {
+            if (previous == false) BridgeLog.i(tag, "Local network access granted")
+            BridgeRuntime.state.update { s -> s.copy(bridgeError = s.bridgeError?.takeUnless { it == LocalNetwork.MISSING_MESSAGE }) }
+        } else {
+            setBridgeError(LocalNetwork.MISSING_MESSAGE, quiet = false)
+        }
+        return granted
     }
 
     private fun setBridgeError(message: String, quiet: Boolean) {
