@@ -1,0 +1,159 @@
+package za.co.fafo.blockbridge.ui
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import za.co.fafo.blockbridge.R
+import za.co.fafo.blockbridge.bridge.BridgeLog
+import za.co.fafo.blockbridge.data.Preset
+
+class MainActivity : ComponentActivity() {
+    private val vm: MainViewModel by viewModels()
+
+    /** The preset to start once the notification permission question is answered. */
+    private var pendingConnect: Preset? = null
+    private var showBatteryDialog by mutableStateOf(false)
+
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) BridgeLog.w("UI", "Notification permission denied; the bridge still runs, without a visible notification")
+        pendingConnect?.let { startBridge(it) }
+        pendingConnect = null
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            BlockBridgeTheme {
+                var tab by rememberSaveable { mutableIntStateOf(0) }
+                Scaffold(
+                    bottomBar = {
+                        NavigationBar {
+                            listOf(
+                                Triple("Home", R.drawable.ic_tab_home, 0),
+                                Triple("Servers", R.drawable.ic_tab_servers, 1),
+                                Triple("Debug", R.drawable.ic_tab_debug, 2),
+                            ).forEach { (label, icon, index) ->
+                                NavigationBarItem(
+                                    selected = tab == index,
+                                    onClick = { tab = index },
+                                    icon = { Icon(painterResource(icon), contentDescription = null) },
+                                    label = { Text(label) },
+                                )
+                            }
+                        }
+                    },
+                ) { padding ->
+                    val modifier = Modifier.padding(padding)
+                    when (tab) {
+                        0 -> HomeScreen(vm, modifier, onConnect = ::connect, onAllowBattery = ::openBatterySettings)
+                        1 -> ServersScreen(vm, modifier, onConnect = { connect(it); tab = 0 })
+                        else -> DebugScreen(vm, modifier)
+                    }
+                }
+                if (showBatteryDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showBatteryDialog = false },
+                        title = { Text("Keep running in the background?") },
+                        text = {
+                            Text(
+                                "Android may pause Block Bridge while the screen is off, and consoles would stop seeing " +
+                                    "the server. Allow it to ignore battery optimisation so it keeps answering. " +
+                                    "On Samsung and Xiaomi phones, also set the app's battery mode to \"Unrestricted\" (see the README).",
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showBatteryDialog = false; openBatterySettings() }) { Text("Allow") }
+                        },
+                        dismissButton = { TextButton(onClick = { showBatteryDialog = false }) { Text("Not now") } },
+                    )
+                }
+            }
+        }
+        // Only on a fresh launch, so rotating the screen does not reconnect.
+        if (savedInstanceState == null) handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vm.checkBattery(this)
+        vm.startHomeProbe()
+    }
+
+    override fun onPause() {
+        vm.stopHomeProbe()
+        super.onPause()
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent?.action == ACTION_CONNECT_HOME) {
+            BridgeLog.i("UI", "Launcher shortcut: connect home server")
+            connect(vm.home)
+        }
+    }
+
+    private fun connect(preset: Preset) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingConnect = preset
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        startBridge(preset)
+    }
+
+    private fun startBridge(preset: Preset) {
+        vm.connect(this, preset)
+        vm.checkBattery(this)
+        if (!vm.batteryUnrestricted.value && !vm.settings.value.batteryPromptShown) {
+            vm.updateSettings { it.copy(batteryPromptShown = true) }
+            showBatteryDialog = true
+        }
+    }
+
+    @SuppressLint("BatteryLife") // Sideloaded app whose whole job is to keep answering while the screen is off.
+    private fun openBatterySettings() {
+        val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:$packageName".toUri())
+        try {
+            startActivity(direct)
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
+    }
+
+    companion object {
+        const val ACTION_CONNECT_HOME = "za.co.fafo.blockbridge.action.CONNECT_HOME"
+    }
+}

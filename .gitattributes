@@ -1,0 +1,6 @@
+* text=auto
+# The wrapper script must keep Unix line endings to run on macOS/Linux; the batch file needs CRLF.
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.jks binary

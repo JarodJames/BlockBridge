@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A block sitting on a bridge. 108dp canvas, artwork kept inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M30,52h10v24h-10z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M68,52h10v24h-10z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M26,44h56v8h-56z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M40,52h28v3c0,0 -5,9 -14,9c-9,0 -14,-9 -14,-9z" />
+    <path android:fillColor="#FFC8E6C9" android:pathData="M46,28h16v16h-16z" />
+</vector>

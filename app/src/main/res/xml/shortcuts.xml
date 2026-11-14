@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="connect_home"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_connect"
+        android:shortcutShortLabel="@string/shortcut_connect_short"
+        android:shortcutLongLabel="@string/shortcut_connect_long">
+        <intent
+            android:action="za.co.fafo.blockbridge.action.CONNECT_HOME"
+            android:targetPackage="za.co.fafo.blockbridge"
+            android:targetClass="za.co.fafo.blockbridge.ui.MainActivity" />
+    </shortcut>
+</shortcuts>

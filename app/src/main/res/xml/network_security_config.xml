@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Geyser's built-in signaling speaks plain HTTP unless the operator adds a certificate,
+     and presets can point at any host, so cleartext is allowed for the status check.
+     The check only reads the public MOTD/player count; nothing private is sent. -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
