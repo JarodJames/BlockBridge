@@ -63,7 +63,7 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
     ) {
         Text("Block Bridge", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         Text(
-            "Shows your server under Friends → LAN Games on consoles connected to this Wi-Fi.",
+            "Shows your server in Minecraft's Worlds list on consoles connected to this Wi-Fi.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -119,7 +119,7 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("On the console", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text("1. Connect it to the same Wi-Fi as this phone.", style = MaterialTheme.typography.bodyMedium)
-                Text("2. Minecraft → Play → Friends → LAN Games → ${shown.name}.", style = MaterialTheme.typography.bodyMedium)
+                Text("2. Minecraft → Play → Worlds → ${shown.name}.", style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "3. The game loads briefly, then moves to the real server by itself. After that you can lock this phone; gameplay does not go through it.",
                     style = MaterialTheme.typography.bodyMedium,

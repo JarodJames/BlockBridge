@@ -171,6 +171,40 @@ class DiscoveryTest {
         hardcore = true, acceptsOnlineAuth = true, acceptsSelfSignedAuth = true, nonce = "nonce", connectionType = 4,
     )
 
+    @Test
+    fun encodesCardLikeVanillaHost() {
+        // Captured with scripts/lan-probe.ps1 from Minecraft for Windows 1.26.63 hosting a LAN
+        // world (the host's name replaced with "Host"); a PS4 on 26.62 counted this card.
+        val vanilla = "0704486f7374e22207312e32362e3633084d7920576f726c64021000000001011031656363613136383132333033653966" + "08"
+        val card = ServerData("Host", 2225, "1.26.63", "My World", ServerData.GAME_TYPE_SURVIVAL, 1, 8, nonce = "1ecca16812303e9f")
+        assertEquals(vanilla, Hex.encode(card.encode()))
+        assertEquals(card, ServerData.decode(hex(vanilla)))
+    }
+
+    @Test
+    fun versionIsWrittenTheVanillaWay() {
+        assertEquals("1.26.63", ServerData.vanillaVersion("26.63"))
+        assertEquals("1.26.63", ServerData.vanillaVersion(" 1.26.63 "))
+        assertEquals("1.26.130", ServerData.vanillaVersion("26.130"))
+        assertEquals("1.21.2", ServerData.vanillaVersion("1.21.2"))
+        assertEquals("beta", ServerData.vanillaVersion("beta"))
+        assertEquals("26", ServerData.vanillaVersion("26"))
+    }
+
+    @Test
+    fun serverNameLosesQuotesAndFormatting() {
+        assertEquals("A Minecraft Server", ServerData.cleanServerName("\"A Minecraft Server\""))
+        assertEquals("Golden Server", ServerData.cleanServerName("§aGolden §lServer"))
+        assertEquals("say \"hi\" there", ServerData.cleanServerName("say \"hi\" there"))
+        assertEquals("\"", ServerData.cleanServerName("\""))
+    }
+
+    @Test
+    fun nonceIsSixteenLowercaseHexDigits() {
+        val n = ServerData.newNonce()
+        assertTrue(n, Regex("[0-9a-f]{16}").matches(n))
+    }
+
     private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
 
     private fun seal(payload: ByteArray) = DiscoveryCrypto.checksum(payload) + DiscoveryCrypto.encrypt(payload)
