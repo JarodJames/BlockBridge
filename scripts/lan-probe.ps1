@@ -3,6 +3,8 @@
 # gets between the two at all, without Minecraft in the picture:
 #   powershell -ExecutionPolicy Bypass -File lan-probe.ps1                 # broadcast, like Minecraft
 #   powershell -ExecutionPolicy Bypass -File lan-probe.ps1 -Target 192.168.1.50   # straight to the phone
+# Every world card is printed in full (header, raw payload and each field), so a card from a real
+# Minecraft LAN world can be compared with the bridge's when a console lists one but not the other.
 param(
     [string]$Target,
     [int]$Seconds = 3
@@ -82,15 +84,35 @@ while ((Get-Date) -lt $deadline) {
         $who = [BitConverter]::ToUInt64($plain, 4)
         if ($who -eq $sender) { continue }
         if ($id -ne 1) { Write-Host "  $from sent packet type $id (not a world card)"; continue }
+        $found++
+        # Everything below is printed so a real Minecraft host's card can be compared with the bridge's.
+        $declared = [BitConverter]::ToUInt16($plain, 0)
+        $nested = [BitConverter]::ToUInt32($plain, 20)
         $hex = [Text.Encoding]::ASCII.GetString($plain, 24, $plain.Length - 24)
+        Write-Host "`n  WORLD from ${from}"
+        Write-Host "    datagram $($data.Length) bytes, payload $($plain.Length) bytes, declared length $declared, sender $who"
+        Write-Host "    nested length $nested, hex text $($hex.Length) chars, case: $(if ($hex -cmatch '[a-f]') { 'lower' } elseif ($hex -cmatch '[A-F]') { 'upper' } else { 'digits only' })"
+        Write-Host "    payload: $(([BitConverter]::ToString($plain, 0, 24)) -replace '-', ' ') | $hex"
         [byte[]]$sd = for ($k = 0; $k -lt $hex.Length; $k += 2) { [Convert]::ToByte($hex.Substring($k, 2), 16) }
         $i = 1
-        $name = Read-Str $sd ([ref]$i)
-        $proto = Read-VarUInt $sd ([ref]$i); $proto = ($proto -shr 1) -bxor (-($proto -band 1))
-        $ver = Read-Str $sd ([ref]$i)
-        $level = Read-Str $sd ([ref]$i)
-        $found++
-        Write-Host "  WORLD from ${from}: '$level' / '$name' (version $ver, protocol $proto, card format $($sd[0]))"
+        $zz = { param($v) ($v -shr 1) -bxor (-($v -band 1)) }
+        $fields = [ordered]@{ 'card format' = $sd[0] }
+        try {
+            $fields['serverName'] = "'" + (Read-Str $sd ([ref]$i)) + "'"
+            $fields['protocol'] = & $zz (Read-VarUInt $sd ([ref]$i))
+            $fields['version'] = "'" + (Read-Str $sd ([ref]$i)) + "'"
+            $fields['levelName'] = "'" + (Read-Str $sd ([ref]$i)) + "'"
+            $fields['players'] = & $zz (Read-VarUInt $sd ([ref]$i))
+            $fields['maxPlayers'] = & $zz (Read-VarUInt $sd ([ref]$i))
+            $fields['gameType'] = & $zz (Read-VarUInt $sd ([ref]$i))
+            foreach ($f in 'editorWorld', 'hardcore', 'acceptsOnlineAuth', 'acceptsSelfSignedAuth') { $fields[$f] = $sd[$i]; $i++ }
+            $fields['nonce'] = "'" + (Read-Str $sd ([ref]$i)) + "'"
+            $fields['connectionType'] = & $zz (Read-VarUInt $sd ([ref]$i))
+            $fields['unread bytes'] = $sd.Length - $i
+        } catch {
+            $fields['decode stopped'] = "at byte $i of $($sd.Length): $_"
+        }
+        foreach ($k in $fields.Keys) { Write-Host ("    {0,-22} {1}" -f $k, $fields[$k]) }
     } catch {
         Write-Host "  $($data.Length)-byte packet from $from that isn't valid discovery: $_"
     }
@@ -100,7 +122,8 @@ $udp.Close()
 if ($found -gt 0) {
     Write-Host "`nDiscovery works between this PC and the host(s) above."
 } else {
-    Write-Host "`nNo world answered. Either the request never reached the phone (different subnet/VLAN,"
-    Write-Host "Wi-Fi client isolation, broadcast filtering) or the reply was blocked on the way back."
-    Write-Host "Try again with -Target <phone IP>; if that works, only broadcasts are being blocked."
+    Write-Host "`nNo world answered. Either no LAN world is open there (the bridge isn't running, or the"
+    Write-Host "game's world isn't set to Visible to LAN Players), the request never reached the host"
+    Write-Host "(different subnet/VLAN, Wi-Fi client isolation, broadcast filtering), or the reply was"
+    Write-Host "blocked on the way back. Try both with and without -Target <host IP>."
 }

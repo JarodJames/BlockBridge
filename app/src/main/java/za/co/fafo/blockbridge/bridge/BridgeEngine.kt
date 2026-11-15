@@ -11,12 +11,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import za.co.fafo.blockbridge.data.Preset
 import za.co.fafo.blockbridge.data.PresetStore
-import za.co.fafo.blockbridge.protocol.Hex
 import za.co.fafo.blockbridge.protocol.ProbeResult
 import za.co.fafo.blockbridge.protocol.ServerData
 import za.co.fafo.blockbridge.protocol.ServerStatus
@@ -26,7 +28,6 @@ import za.co.fafo.blockbridge.protocol.stripFormatting
 import java.net.BindException
 import java.net.Inet4Address
 import java.net.SocketException
-import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 
 data class ServerView(
@@ -78,7 +79,7 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val store = PresetStore.get(context)
     private val statusClient = StatusClient()
-    private val nonce = Hex.encode(ByteArray(16).also { SecureRandom().nextBytes(it) })
+    private val nonce = ServerData.newNonce()
     private val seen = ConcurrentHashMap<String, Long>()
     private var refreshJob: Job? = null
 
@@ -115,6 +116,13 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
         discovery.setServerData(card(null))
         scope.launch { bindLoop() }
         refreshJob = scope.launch { statusLoop() }
+        scope.launch {
+            // Apply a version override from the Debug tab straight away, not at the next status poll.
+            store.settings.map { it.cardVersion.trim() }.distinctUntilChanged().drop(1).collect { v ->
+                BridgeLog.i(tag, if (v.isEmpty()) "World card version: from the server again" else "World card version overridden: '$v'")
+                discovery.setServerData(card(BridgeRuntime.state.value.server.status))
+            }
+        }
         scope.launch {
             var hadAccess: Boolean? = null
             while (isActive) {
@@ -211,11 +219,15 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
         return result is ProbeResult.Online
     }
 
-    /** The world card consoles see. The title is the preset name; the line below it the server's MOTD. */
+    /**
+     * The world card consoles see, laid out like a vanilla host's. The title is the preset name; the
+     * line below it the server's MOTD. The Debug tab can override the advertised version.
+     */
     private fun card(s: ServerStatus?) = ServerData(
-        serverName = s?.let { stripFormatting(it.name).trim() }?.takeIf { it.isNotEmpty() } ?: preset.address,
+        serverName = s?.let { ServerData.cleanServerName(it.name) }?.takeIf { it.isNotEmpty() } ?: preset.address,
         protocol = s?.protocol?.takeIf { it > 0 } ?: Templates.RECORDED_PROTOCOL,
-        version = s?.version?.takeIf { it.isNotBlank() } ?: Templates.RECORDED_VERSION,
+        version = store.settings.value.cardVersion.trim().takeIf { it.isNotEmpty() }
+            ?: ServerData.vanillaVersion(s?.version?.takeIf { it.isNotBlank() } ?: Templates.RECORDED_VERSION),
         levelName = preset.name,
         gameType = s?.gameType ?: ServerData.GAME_TYPE_SURVIVAL,
         playerCount = s?.players ?: 0,

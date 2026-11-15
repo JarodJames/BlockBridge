@@ -47,6 +47,8 @@ data class Settings(
     val answerMode: AnswerMode = AnswerMode.INLINE,
     val resendAnswer: Boolean = false,
     val batteryPromptShown: Boolean = false,
+    /** Debug: the version the world card advertises, sent exactly as typed. Blank uses the server's. */
+    val cardVersion: String = "",
 )
 
 /** User presets and settings in SharedPreferences (no extra libraries needed). */
@@ -85,6 +87,7 @@ class PresetStore private constructor(context: Context) {
             putString("answer_mode", s.answerMode.name)
             putBoolean("resend_answer", s.resendAnswer)
             putBoolean("battery_prompt_shown", s.batteryPromptShown)
+            putString("card_version", s.cardVersion)
         }
         za.co.fafo.blockbridge.bridge.BridgeLog.debug = s.debug
         _settings.value = s
@@ -123,6 +126,7 @@ class PresetStore private constructor(context: Context) {
         answerMode = runCatching { AnswerMode.valueOf(prefs.getString("answer_mode", null)!!) }.getOrDefault(AnswerMode.INLINE),
         resendAnswer = prefs.getBoolean("resend_answer", false),
         batteryPromptShown = prefs.getBoolean("battery_prompt_shown", false),
+        cardVersion = prefs.getString("card_version", "") ?: "",
     )
 
     companion object {

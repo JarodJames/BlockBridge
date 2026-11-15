@@ -170,6 +170,25 @@ data class ServerData(
         const val GAME_TYPE_ADVENTURE = 2
         const val CONNECTION_TYPE_LAN = 4
 
+        /**
+         * Vanilla hosts advertise their version as "1.26.63"; Geyser reports "26.63". PC clients
+         * list either, but a PS4 on 26.62 ignored the short form, so cards always use the long one.
+         */
+        fun vanillaVersion(version: String): String {
+            val v = version.trim()
+            return if (Regex("""\d+(\.\d+)+""").matches(v) && !v.startsWith("1.")) "1.$v" else v
+        }
+
+        /** A server name as a vanilla host would send it: no § codes, no wrapping quotes. */
+        fun cleanServerName(name: String): String {
+            val s = stripFormatting(name).trim()
+            return if (s.length >= 2 && s.first() == '"' && s.last() == '"') s.substring(1, s.length - 1).trim() else s
+        }
+
+        /** 16 lowercase hex digits, the same length as a vanilla host's nonce. */
+        fun newNonce(random: java.util.Random = java.security.SecureRandom()): String =
+            Hex.encode(ByteArray(8).also { random.nextBytes(it) })
+
         fun decode(data: ByteArray): ServerData {
             val r = ByteReader(data)
             val v = r.u8()

@@ -1,8 +1,12 @@
 # Block Bridge
 
-An ad-free Android app that makes a Minecraft Bedrock server show up under
-**Friends → LAN Games** on PlayStation, Xbox and Switch. Consoles have no "Add Server" button,
-and since Bedrock 26.60 the old RakNet LAN relays (Bedrock Together, Phantom) no longer work.
+An ad-free Android app that makes a Minecraft Bedrock server show up as a LAN world in the
+**Play → Worlds** list on PlayStation, Xbox and Switch (older versions: **Friends → LAN Games**).
+Consoles have no "Add Server" button, and since Bedrock 26.60 the old RakNet LAN relays no longer
+work.
+
+Tested on 15 Nov 2026: a PS5 on 26.63 (with PS Plus) and a PS4 without PS Plus both found the
+world, joined it and were handed off to the Geyser server. PS Plus isn't needed.
 
 No ads, analytics or trackers. The app talks only to the consoles on your Wi-Fi and to the
 server you choose: it reads the server's public status from `/v1/join`.
@@ -35,7 +39,12 @@ identity on LAN joins and Geyser requires one.
    hotspot.
 2. Open Block Bridge and tap **Connect**. Allow notifications, and allow it to ignore battery
    optimisation when asked.
-3. On the console: **Minecraft → Play → Friends → LAN Games → Jarod's Server**.
+3. On the console: **Minecraft → Play → Worlds → Jarod's Server**.
+   - If the tab shows **Worlds (1)** but the list is empty, the console found the world but its
+     account isn't allowed to show it. Open **Social**: a "Multiplayer is disabled" banner means
+     an account setting is blocking all LAN worlds, not only this one. Check the Microsoft
+     account's Xbox privacy settings ("join multiplayer games" and "cross-network play") and, for
+     a PlayStation child account, Family Management. PS Plus isn't needed to see or join the world.
 4. The first join over plain HTTP shows a one-time "trust this server" prompt on the console;
    accept it. Setting up HTTPS removes the prompt (see below).
 
@@ -238,12 +247,14 @@ Two switches help if a console won't connect:
 
 Turn on debug logging first, connect, and keep the Home tab open.
 
-1. **The server appears under Friends → LAN Games on the PS5.**
-   - When the PS5 opens the Friends tab, Home → Consoles → "On LAN list" should show its IP within
+1. **The server appears in Play → Worlds on the PS5.**
+   - When the PS5 opens the Play screen, Home → Consoles → "On LAN list" should show its IP within
      a couple of seconds. The log shows `Request from …` and `Response to …`.
    - If no IP appears, the PS5's broadcasts aren't reaching the phone: different network, guest
      Wi-Fi, client isolation, or a mesh/extender that filters broadcasts.
-   - If the IP appears but no world is listed, send the log: the world card itself is the suspect.
+   - If the IP appears but the tab still says Worlds (0), the console rejected the world card:
+     send the log and the output of `scripts/lan-probe.ps1` from a PC on the same network.
+   - Worlds (1) with an empty list is the account restriction described under "Using the app".
 2. **The PS5 joins and can play.**
    - Expected log sequence: `Join request: … identity=none` → `Answering with N candidate(s)` →
      `Console reached the phone (ICE connected)` → `Console speaks protocol …` → stages
@@ -257,7 +268,7 @@ Turn on debug logging first, connect, and keep the Home tab open.
    - Play for at least 10 minutes with the phone locked and a different app opened before locking.
      Gameplay doesn't use the phone, so this should never drop.
    - Then the real test of the service: still with the phone locked, leave the server on the PS5,
-     go back to LAN Games and join again. The world must still be listed and the join must work.
+     go back to the Worlds list and join again. The world must still be listed and the join must work.
      If it isn't listed, fix the battery settings above.
 
 ## Troubleshooting
