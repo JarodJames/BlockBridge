@@ -89,13 +89,14 @@ No ads, no accounts, no analytics and no trackers. Block Bridge talks only to co
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. PlayStation is a trademark of Sony Interactive Entertainment Inc. Xbox is a trademark of Microsoft Corporation. Nintendo Switch is a trademark of Nintendo.
 ```
 
-**Graphics** (you need to make these):
+**Graphics** (the icon and feature graphic are in `play-store/`; regenerate them with
+`scripts/make-store-graphics.ps1`):
 
-| Asset | Size | Notes |
+| Asset | Size | File |
 | --- | --- | --- |
-| App icon | 512 × 512 PNG, 32-bit, max 1 MB | The launcher icon (block on a bridge) on the app's green background |
-| Feature graphic | 1024 × 500 PNG or JPEG | Icon + "Block Bridge". No Minecraft, PlayStation or Xbox logos |
-| Phone screenshots | 2–8, 16:9 or 9:16, 320–3840 px on each side | Home tab (not connected), Home tab while bridging, Servers tab, Add server dialog |
+| App icon | 512 × 512 PNG, 32-bit, max 1 MB | `play-store/icon-512.png` |
+| Feature graphic | 1024 × 500, JPEG or 24-bit PNG | `play-store/feature-graphic.png` |
+| Phone screenshots | 2–8, 16:9 or 9:16, 320–3840 px on each side, JPEG or 24-bit PNG | `play-store/screenshots/1-home.png` … `4-servers.png` (1080 × 1920), in that order |
 
 Don't use Minecraft gameplay, console logos or controller-button symbols as the main artwork.
 
