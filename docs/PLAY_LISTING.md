@@ -202,9 +202,12 @@ Video link: `[FILL IN: unlisted YouTube link]`. Record this on your phone (scree
 
 ### Battery optimisation (no form, but have the answer ready)
 
-The app asks to ignore battery optimisation because, without it, Android's Doze can stop the
-phone answering consoles while the screen is off, which is the app's core function. It asks once,
-after the user's first Connect, and the user can decline.
+The app asks to ignore battery optimisation because its core function is answering consoles on the
+local network while the phone's screen is off. The bridge runs as a `connectedDevice` foreground
+service, but phone makers' battery managers (Samsung, Xiaomi and others) still freeze or kill
+background apps unless they are exempt, and consoles then stop seeing the server. It asks once,
+after the user's first Connect, and the user can decline; the bridge still works while the app is
+open.
 
 ---
 

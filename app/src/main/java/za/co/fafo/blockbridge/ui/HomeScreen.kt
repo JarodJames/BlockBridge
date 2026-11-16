@@ -126,7 +126,7 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
                 Column(Modifier.padding(16.dp)) {
                     Text("Background running is restricted", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "Android may pause the bridge while the screen is off. Allow Block Bridge to ignore battery optimisation.",
+                        "This phone may freeze the bridge while the screen is off. Allow Block Bridge to ignore battery optimisation.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     TextButton(onClick = onAllowBattery) { Text("Allow") }

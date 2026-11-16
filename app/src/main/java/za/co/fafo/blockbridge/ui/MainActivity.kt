@@ -93,9 +93,10 @@ class MainActivity : ComponentActivity() {
                         title = { Text("Keep running in the background?") },
                         text = {
                             Text(
-                                "Android may pause Block Bridge while the screen is off, and consoles would stop seeing " +
-                                    "the server. Allow it to ignore battery optimisation so it keeps answering. " +
-                                    "On Samsung and Xiaomi phones, also set the app's battery mode to \"Unrestricted\" (see the README).",
+                                "Many phones (Samsung, Xiaomi and others) freeze background apps while the screen is " +
+                                    "off, and consoles would stop seeing the server. Allow Block Bridge to ignore battery " +
+                                    "optimisation so it keeps answering. On Samsung, also add it to \"Never sleeping apps\"; " +
+                                    "on Xiaomi, turn on Autostart (see the README).",
                             )
                         },
                         confirmButton = {
@@ -181,7 +182,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @SuppressLint("BatteryLife") // Sideloaded app whose whole job is to keep answering while the screen is off.
+    // The app's core function is answering consoles while the screen is off, and OEM battery managers
+    // freeze it otherwise. Asked once after the first Connect; the user can decline.
+    @SuppressLint("BatteryLife")
     private fun openBatterySettings() {
         val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:$packageName".toUri())
         try {
