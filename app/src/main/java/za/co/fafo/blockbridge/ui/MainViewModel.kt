@@ -40,15 +40,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private var probeJob: Job? = null
 
-    val home: Preset get() = store.home
+    val home: Preset? get() = store.home
 
     fun startHomeProbe() {
         if (probeJob?.isActive == true) return
         probeJob = viewModelScope.launch {
             var lastHome: String? = null
             while (isActive) {
-                if (!bridge.value.running) {
-                    val p = store.home
+                val p = store.home
+                if (!bridge.value.running && p != null) {
                     if (p.id != lastHome) _homeStatus.value = ServerView()
                     lastHome = p.id
                     _homeStatus.value = _homeStatus.value.copy(checking = true)
@@ -83,7 +83,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         refreshHomeProbe()
     }
 
-    fun addPreset(name: String, host: String, port: Int) = store.add(name, host, port)
+    fun addPreset(name: String, host: String, port: Int): Preset {
+        val p = store.add(name, host, port)
+        if (store.home?.id == p.id) refreshHomeProbe() // the first server becomes home: check it now
+        return p
+    }
     fun deletePreset(id: String) = store.delete(id)
     fun updateSettings(change: (Settings) -> Settings) = store.update(change)
 

@@ -13,6 +13,10 @@ val keystoreProperties = Properties().apply {
 }
 val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
+// App bundles (bundleRelease, for Google Play) can't be built with ABI splits on: Play makes the
+// per-CPU APKs itself. Keep the splits for the APKs shared directly (assembleRelease).
+val buildingBundle = gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("bundle") }
+
 android {
     namespace = "za.co.fafo.blockbridge"
     compileSdk = 37
@@ -48,9 +52,10 @@ android {
     }
 
     // One APK per CPU type keeps libwebrtc's native code small; the universal APK works on any phone.
+    // Off for app bundles (see buildingBundle above).
     splits {
         abi {
-            isEnable = true
+            isEnable = !buildingBundle
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86_64")
             isUniversalApk = true

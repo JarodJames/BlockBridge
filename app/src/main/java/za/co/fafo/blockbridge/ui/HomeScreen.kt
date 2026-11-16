@@ -26,6 +26,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,7 +40,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import za.co.fafo.blockbridge.bridge.ConsoleSession
 import za.co.fafo.blockbridge.bridge.ConsoleView
 import za.co.fafo.blockbridge.bridge.ServerView
-import za.co.fafo.blockbridge.data.BUILT_IN_PRESET
 import za.co.fafo.blockbridge.data.Preset
 import za.co.fafo.blockbridge.protocol.stripFormatting
 
@@ -50,9 +52,10 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
     val battery by vm.batteryUnrestricted.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    val home = presets.firstOrNull { it.id == settings.homeId } ?: BUILT_IN_PRESET
+    val home = presets.firstOrNull { it.id == settings.homeId } ?: presets.firstOrNull()
     val shown = if (bridge.running) bridge.preset ?: home else home
     val server = if (bridge.running) bridge.server else homeStatus
+    var adding by remember { mutableStateOf(false) }
 
     Column(
         modifier
@@ -68,31 +71,49 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    if (bridge.running) "BRIDGING" else "HOME SERVER",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(shown.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Text("${shown.host}:${shown.port}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(4.dp))
-                ServerStatusBlock(server, onRefresh = {
-                    if (bridge.running) vm.refreshRunning(context) else vm.refreshHomeProbe()
-                })
+        if (shown == null) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Add your server", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Enter the address and port of the Bedrock server the consoles should join. " +
+                            "The server must accept NetherNet (WebRTC) connections, for example Geyser with " +
+                            "transport: nethernet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-        }
-
-        if (bridge.running) {
-            OutlinedButton(
-                onClick = { vm.disconnect(context) },
-                modifier = Modifier.fillMaxWidth().height(72.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text("Disconnect", style = MaterialTheme.typography.titleLarge) }
+            Button(onClick = { adding = true }, modifier = Modifier.fillMaxWidth().height(72.dp)) {
+                Text("Add server", style = MaterialTheme.typography.titleLarge)
+            }
         } else {
-            Button(onClick = { onConnect(home) }, modifier = Modifier.fillMaxWidth().height(72.dp)) {
-                Text("Connect", style = MaterialTheme.typography.titleLarge)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        if (bridge.running) "BRIDGING" else "HOME SERVER",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(shown.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text("${shown.host}:${shown.port}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(4.dp))
+                    ServerStatusBlock(server, onRefresh = {
+                        if (bridge.running) vm.refreshRunning(context) else vm.refreshHomeProbe()
+                    })
+                }
+            }
+
+            if (bridge.running) {
+                OutlinedButton(
+                    onClick = { vm.disconnect(context) },
+                    modifier = Modifier.fillMaxWidth().height(72.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text("Disconnect", style = MaterialTheme.typography.titleLarge) }
+            } else {
+                Button(onClick = { onConnect(shown) }, modifier = Modifier.fillMaxWidth().height(72.dp)) {
+                    Text("Connect", style = MaterialTheme.typography.titleLarge)
+                }
             }
         }
 
@@ -119,7 +140,7 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("On the console", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text("1. Connect it to the same Wi-Fi as this phone.", style = MaterialTheme.typography.bodyMedium)
-                Text("2. Minecraft → Play → Worlds → ${shown.name}.", style = MaterialTheme.typography.bodyMedium)
+                Text("2. Minecraft → Play → Worlds → ${shown?.name ?: "your server"}.", style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "3. The game loads briefly, then moves to the real server by itself. After that you can lock this phone; gameplay does not go through it.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -127,6 +148,8 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
             }
         }
     }
+
+    if (adding) AddServerDialog(onDismiss = { adding = false }, onAdd = { n, h, p -> vm.addPreset(n, h, p); adding = false })
 }
 
 @Composable

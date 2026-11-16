@@ -58,8 +58,15 @@ fun ServersScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (presets.isEmpty()) item {
+                Text(
+                    "No servers yet. Tap Add server and enter the address and port of your Bedrock server.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
             items(presets, key = { it.id }) { p ->
-                val isHome = p.id == settings.homeId
+                val isHome = p.id == (presets.firstOrNull { it.id == settings.homeId } ?: presets.first()).id
                 val isRunning = bridge.running && bridge.preset?.id == p.id
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
@@ -69,7 +76,6 @@ fun ServersScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> 
                                 Text("${p.host}:${p.port}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 val tags = listOfNotNull(
                                     "Home".takeIf { isHome },
-                                    "Built in".takeIf { p.builtIn },
                                     "Running".takeIf { isRunning },
                                 )
                                 if (tags.isNotEmpty()) {
@@ -80,7 +86,7 @@ fun ServersScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> 
                         Row {
                             if (!isRunning) TextButton(onClick = { onConnect(p) }) { Text("Connect") }
                             if (!isHome) TextButton(onClick = { vm.setHome(p.id) }) { Text("Set as home") }
-                            if (!p.builtIn) TextButton(onClick = { deleting = p }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                            TextButton(onClick = { deleting = p }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                         }
                     }
                 }
@@ -102,7 +108,7 @@ fun ServersScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> 
 }
 
 @Composable
-private fun AddServerDialog(onDismiss: () -> Unit, onAdd: (String, String, Int) -> Unit) {
+internal fun AddServerDialog(onDismiss: () -> Unit, onAdd: (String, String, Int) -> Unit) {
     var name by remember { mutableStateOf("") }
     var host by remember { mutableStateOf("") }
     var port by remember { mutableStateOf("19132") }

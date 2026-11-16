@@ -10,23 +10,11 @@ import org.json.JSONObject
 import za.co.fafo.blockbridge.bridge.AnswerMode
 import java.util.UUID
 
-/**
- * The built-in, non-deletable one-tap server. Edit this to point the app at a different server.
- */
-val BUILT_IN_PRESET = Preset(
-    id = "builtin",
-    name = "Jarod's Server",
-    host = "minecraft.fa-fo.co.za",
-    port = 19132,
-    builtIn = true,
-)
-
 data class Preset(
     val id: String,
     val name: String,
     val host: String,
     val port: Int,
-    val builtIn: Boolean = false,
 ) {
     val address: String get() = if (port == 19132) host else "$host:$port"
 
@@ -42,7 +30,8 @@ data class Preset(
 }
 
 data class Settings(
-    val homeId: String = BUILT_IN_PRESET.id,
+    /** Null (or an id that no longer exists) means the first server in the list. */
+    val homeId: String? = null,
     val debug: Boolean = false,
     val answerMode: AnswerMode = AnswerMode.INLINE,
     val resendAnswer: Boolean = false,
@@ -63,18 +52,20 @@ class PresetStore private constructor(context: Context) {
 
     fun find(id: String?): Preset? = presets.value.firstOrNull { it.id == id }
 
-    val home: Preset get() = find(settings.value.homeId) ?: BUILT_IN_PRESET
+    /** The home server, or null until the user adds one. */
+    val home: Preset? get() = find(settings.value.homeId) ?: presets.value.firstOrNull()
 
     fun add(name: String, host: String, port: Int): Preset {
         val p = Preset(UUID.randomUUID().toString(), name.trim(), host.trim(), port)
-        saveUser(userPresets() + p)
+        val hadHome = home != null
+        save(presets.value + p)
+        if (!hadHome) setHome(p.id)
         return p
     }
 
     fun delete(id: String) {
-        if (id == BUILT_IN_PRESET.id) return
-        saveUser(userPresets().filterNot { it.id == id })
-        if (settings.value.homeId == id) update { it.copy(homeId = BUILT_IN_PRESET.id) }
+        save(presets.value.filterNot { it.id == id })
+        if (settings.value.homeId == id) update { it.copy(homeId = presets.value.firstOrNull()?.id) }
     }
 
     fun setHome(id: String) = update { it.copy(homeId = id) }
@@ -98,30 +89,25 @@ class PresetStore private constructor(context: Context) {
         get() = prefs.getString("last_running", null)
         set(value) = prefs.edit { putString("last_running", value) }
 
-    private fun userPresets() = _presets.value.filterNot { it.builtIn }
-
-    private fun saveUser(list: List<Preset>) {
+    private fun save(list: List<Preset>) {
         val arr = JSONArray()
         list.forEach { arr.put(JSONObject().put("id", it.id).put("name", it.name).put("host", it.host).put("port", it.port)) }
         prefs.edit { putString("presets", arr.toString()) }
-        _presets.value = listOf(BUILT_IN_PRESET) + list
+        _presets.value = list
     }
 
-    private fun loadPresets(): List<Preset> {
-        val user = try {
-            val arr = JSONArray(prefs.getString("presets", "[]"))
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                Preset(o.getString("id"), o.getString("name"), o.getString("host"), o.getInt("port"))
-            }
-        } catch (_: Exception) {
-            emptyList()
+    private fun loadPresets(): List<Preset> = try {
+        val arr = JSONArray(prefs.getString("presets", "[]"))
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            Preset(o.getString("id"), o.getString("name"), o.getString("host"), o.getInt("port"))
         }
-        return listOf(BUILT_IN_PRESET) + user
+    } catch (_: Exception) {
+        emptyList()
     }
 
     private fun loadSettings() = Settings(
-        homeId = prefs.getString("home", BUILT_IN_PRESET.id) ?: BUILT_IN_PRESET.id,
+        homeId = prefs.getString("home", null),
         debug = prefs.getBoolean("debug", false),
         answerMode = runCatching { AnswerMode.valueOf(prefs.getString("answer_mode", null)!!) }.getOrDefault(AnswerMode.INLINE),
         resendAnswer = prefs.getBoolean("resend_answer", false),

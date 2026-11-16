@@ -35,7 +35,7 @@ import za.co.fafo.blockbridge.ui.MainActivity
 
 /**
  * Keeps the bridge alive while the phone is locked or another app is in front:
- * a specialUse foreground service with a persistent notification, a partial wake lock,
+ * a connectedDevice foreground service with a persistent notification, a partial wake lock,
  * Wi-Fi locks (high-perf, plus low-latency on API 29+) and a multicast lock so LAN broadcasts
  * keep arriving. START_REDELIVER_INTENT brings it back on the same preset if the system kills it.
  */
@@ -59,8 +59,15 @@ class BridgeService : Service() {
             return START_NOT_STICKY
         }
         val store = PresetStore.get(this)
-        val presetId = intent?.getStringExtra(EXTRA_PRESET) ?: store.lastRunning ?: store.home.id
+        val presetId = intent?.getStringExtra(EXTRA_PRESET) ?: store.lastRunning ?: store.home?.id
         val preset = store.find(presetId) ?: store.home
+        if (preset == null) {
+            // No server to bridge (all deleted). startForegroundService still requires a
+            // startForeground call before stopping, or Android crashes the app.
+            startInForeground(buildNotification(BridgeState()))
+            stopBridge()
+            return START_NOT_STICKY
+        }
         if (flags and START_FLAG_REDELIVERY != 0) BridgeLog.i(tag, "Restarted by the system, resuming ${preset.name}")
 
         startInForeground(buildNotification(BridgeState(running = true, preset = preset)))
@@ -78,7 +85,7 @@ class BridgeService : Service() {
     }
 
     private fun startInForeground(notification: Notification) {
-        val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
         } catch (e: Exception) {

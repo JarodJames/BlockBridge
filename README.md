@@ -37,21 +37,22 @@ identity on LAN joins and Geyser requires one.
 1. Put the phone on the **same Wi-Fi as the console**. Guest networks and "AP/client isolation"
    block this, and so does a phone on mobile data only. The console can also join the phone's
    hotspot.
-2. Open Block Bridge and tap **Connect**. Allow notifications, and allow it to ignore battery
-   optimisation when asked.
-3. On the console: **Minecraft → Play → Worlds → Jarod's Server**.
+2. Open Block Bridge. The first time, tap **Add server** and enter a name, the server's address
+   (for example `minecraft.fa-fo.co.za`) and port 19132. The first server you add becomes the
+   home server.
+3. Tap **Connect**. Allow notifications, and allow it to ignore battery optimisation when asked.
+4. On the console: **Minecraft → Play → Worlds →** the name you gave the server.
    - If the tab shows **Worlds (1)** but the list is empty, the console found the world but its
      account isn't allowed to show it. Open **Social**: a "Multiplayer is disabled" banner means
      an account setting is blocking all LAN worlds, not only this one. Check the Microsoft
      account's Xbox privacy settings ("join multiplayer games" and "cross-network play") and, for
      a PlayStation child account, Family Management. PS Plus isn't needed to see or join the world.
-4. The first join over plain HTTP shows a one-time "trust this server" prompt on the console;
+5. The first join over plain HTTP shows a one-time "trust this server" prompt on the console;
    accept it. Setting up HTTPS removes the prompt (see below).
 
 Other features:
 - **Servers tab:** add or delete your own servers (name, host, port), connect to any of them, and
-  pick which one is **home**. The built-in "Jarod's Server" can't be deleted. To change it, edit
-  `BUILT_IN_PRESET` in [`data/Presets.kt`](app/src/main/java/za/co/fafo/blockbridge/data/Presets.kt).
+  pick which one is **home**. The app ships with no servers; nothing is built in.
 - **Launcher shortcut:** long-press the app icon → **Connect home server**.
 - **Status:** server online/offline, MOTD, version, players, latency of the status check, consoles
   joining now, consoles currently looking at the LAN list, how many were sent to the server, and
@@ -103,6 +104,23 @@ the file manager or browser that opened it.
 
    The signed, minified APKs are in `app/build/outputs/apk/release/`. Without
    `keystore.properties` the build still works but the APKs are unsigned and won't install.
+
+### Google Play bundle
+
+Google Play needs an Android App Bundle (`.aab`), not APKs:
+
+```bash
+gradlew bundleRelease
+```
+
+The bundle lands in `app/build/outputs/bundle/release/app-release.aab`, signed with the same key
+(Play uses it as the upload key). The per-CPU APK splits are switched off automatically for
+`bundle*` tasks, because Play makes those APKs itself. Run `bundleRelease` and `assembleRelease`
+as separate commands, or the APKs come out without the splits.
+
+The foreground service uses the `connectedDevice` type (the phone talks to consoles on the
+Wi-Fi). Play Console asks for a declaration and a short video of it: tap **Connect**, show the
+notification, and show the world appearing on a console.
 
 ## Server and router setup
 
@@ -219,7 +237,7 @@ shows the same check on its Home screen.
 
 ## Keeping it running (battery settings)
 
-The app runs a foreground service (`specialUse`) with a persistent notification, holds a partial
+The app runs a foreground service (`connectedDevice`) with a persistent notification, holds a partial
 wake lock, Wi-Fi locks (high-performance, plus low-latency on Android 10+) and a multicast lock so
 LAN broadcasts keep arriving with the screen off. It restarts on the same server if Android kills
 it (`START_REDELIVER_INTENT`). Some phone makers still freeze background apps, so also:
@@ -300,7 +318,7 @@ app/src/main/java/za/co/fafo/blockbridge/
   protocol/   discovery codec, ServerData, signals, SDP, Bedrock batches and hand-off (pure Kotlin, unit-tested)
   bridge/     UDP 7551 server, WebRTC console sessions (libwebrtc), engine, log
   service/    foreground service, locks, notification
-  data/       presets and settings (BUILT_IN_PRESET lives here)
+  data/       saved servers and settings
   ui/         Compose screens: Home, Servers, Debug
 docs/PROTOCOL_FINDINGS.md   research notes with sources
 ```

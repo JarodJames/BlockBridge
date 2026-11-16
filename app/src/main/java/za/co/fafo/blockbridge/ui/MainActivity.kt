@@ -146,7 +146,8 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent?.action == ACTION_CONNECT_HOME) {
             BridgeLog.i("UI", "Launcher shortcut: connect home server")
-            connect(vm.home)
+            // With no server added yet, the shortcut just opens the app on the Home tab.
+            vm.home?.let { connect(it) }
         }
     }
 
