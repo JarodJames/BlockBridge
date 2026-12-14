@@ -11,7 +11,10 @@ import javax.crypto.spec.SecretKeySpec
  *
  *   datagram = HMAC-SHA256(key, payload) || AES-256-ECB-PKCS7(key, payload)
  *   key      = SHA-256(uint64 LE 0xdeadbeef)
- *   payload  = u16le length | u16le id | u64le senderId | 8 zero bytes | body
+ *   payload  = u16le length | u16le id | u64le senderId | u64le version | body
+ *
+ * version is 0 before 1.26.70 and 1 from it. 1.26.70 also wraps signals in Reliable (id 3),
+ * answered by Acknowledgement (id 4): see df-mc/go-nethernet discovery/reliable.go.
  */
 
 // AES-ECB is what Minecraft uses for LAN discovery; it is a wire format here, not a security choice.
@@ -55,12 +58,35 @@ sealed class DiscoveryPacket {
     data class Message(val recipientId: Long, val data: String) : DiscoveryPacket() {
         override val id = 2
     }
+
+    /**
+     * 1.26.70+: a [Message] the sender repeats until it gets an [Acknowledgement] with the same
+     * [nonce] and [sequence]. [innerSenderId] is the sender ID in the wrapped message's header.
+     */
+    data class Reliable(
+        val recipientId: Long,
+        val nonce: Long,
+        val sequence: Long,
+        val innerSenderId: Long,
+        val message: Message,
+    ) : DiscoveryPacket() {
+        override val id = 3
+    }
+
+    /** 1.26.70+: the answer to every [Reliable], repeats included. [recipientId] is its sender. */
+    data class Acknowledgement(val recipientId: Long, val nonce: Long, val sequence: Long) : DiscoveryPacket() {
+        override val id = 4
+    }
 }
 
-class DecodedDiscovery(val senderId: Long, val packet: DiscoveryPacket)
+/** [version] is the sender's discovery version: 0 before 1.26.70, 1 from it. */
+class DecodedDiscovery(val senderId: Long, val packet: DiscoveryPacket, val version: Long = 0)
 
 object DiscoveryCodec {
     const val PORT = 7551
+
+    /** The header version vanilla writes since 1.26.70. Older peers write 0 and ignore it. */
+    const val VERSION_RELIABLE = 1L
 
     /** Vanilla declares at most this much message data, but sends all of it. */
     const val MAX_DECLARED_MESSAGE_DATA = 1140
@@ -68,12 +94,19 @@ object DiscoveryCodec {
     /** Decrypted size of a Message before its data: 2+2+8+8 header, 8 recipient, 4 length. */
     const val MESSAGE_HEADER_LENGTH = 32
 
-    private const val HEADER_LENGTH = 20 // length + id + sender + padding
+    private const val HEADER_LENGTH = 20 // length + id + sender + version
     private const val MAC_LENGTH = 32
 
-    fun encode(packet: DiscoveryPacket, senderId: Long): ByteArray {
+    /** Encrypts and signs one packet. [version] 0 is the pre-1.26.70 layout (zero bytes). */
+    fun encode(packet: DiscoveryPacket, senderId: Long, version: Long = 0): ByteArray {
+        val payload = payload(packet, senderId, version)
+        return DiscoveryCrypto.checksum(payload) + DiscoveryCrypto.encrypt(payload)
+    }
+
+    /** The decrypted payload: u16 length prefix, header, body. */
+    internal fun payload(packet: DiscoveryPacket, senderId: Long, version: Long): ByteArray {
         val body = ByteWriter()
-        body.u16le(packet.id).u64le(senderId).zeros(8)
+        body.u16le(packet.id).u64le(senderId).u64le(version)
         var length: Int
         when (packet) {
             DiscoveryPacket.Request -> length = body.size + 2
@@ -88,9 +121,17 @@ object DiscoveryCodec {
                 body.u64le(packet.recipientId).u32le(declared.toLong()).bytes(data)
                 length = MESSAGE_HEADER_LENGTH + declared
             }
+            is DiscoveryPacket.Reliable -> {
+                body.u64le(packet.recipientId).u64le(packet.nonce).u64le(packet.sequence)
+                    .bytes(payload(packet.message, packet.innerSenderId, version))
+                length = body.size + 2
+            }
+            is DiscoveryPacket.Acknowledgement -> {
+                body.u64le(packet.recipientId).u64le(packet.nonce).u64le(packet.sequence)
+                length = body.size + 2
+            }
         }
-        val payload = ByteWriter(body.size + 2).u16le(length).bytes(body.toByteArray()).toByteArray()
-        return DiscoveryCrypto.checksum(payload) + DiscoveryCrypto.encrypt(payload)
+        return ByteWriter(body.size + 2).u16le(length).bytes(body.toByteArray()).toByteArray()
     }
 
     /** Decrypts and verifies one datagram. Throws [ProtocolException] for anything malformed. */
@@ -103,6 +144,10 @@ object DiscoveryCodec {
         if (!MessageDigest.isEqual(mac, DiscoveryCrypto.checksum(payload))) {
             throw ProtocolException("checksum mismatch")
         }
+        return decodePayload(payload)
+    }
+
+    private fun decodePayload(payload: ByteArray): DecodedDiscovery {
         if (payload.size < HEADER_LENGTH) throw ProtocolException("payload too short (${payload.size})")
         val r = ByteReader(payload)
         // Vanilla counts the whole payload (inclusive); older senders exclude the 2 length bytes.
@@ -111,21 +156,33 @@ object DiscoveryCodec {
         if (payload.size < declared) throw ProtocolException("payload ${payload.size} shorter than declared $declared")
         val id = r.u16le()
         val sender = r.u64le()
-        r.skip(8)
+        val version = r.u64le()
         val packet = when (id) {
             0 -> DiscoveryPacket.Request
             1 -> {
                 r.u32le() // nested length: vanilla ignores it and reads to the end
                 DiscoveryPacket.Response(Hex.decode(String(r.rest(), Charsets.US_ASCII)))
             }
-            2 -> {
+            2 -> readMessage(r)
+            3 -> {
                 val recipient = r.u64le()
-                r.u32le() // declared data length, capped at 1140: the data runs to the end
-                DiscoveryPacket.Message(recipient, String(r.rest(), Charsets.UTF_8))
+                val nonce = r.u64le()
+                val sequence = r.u64le()
+                val inner = decodePayload(r.rest())
+                val message = inner.packet as? DiscoveryPacket.Message
+                    ?: throw ProtocolException("reliable packet wraps packet id ${inner.packet.id}")
+                DiscoveryPacket.Reliable(recipient, nonce, sequence, inner.senderId, message)
             }
+            4 -> DiscoveryPacket.Acknowledgement(r.u64le(), r.u64le(), r.u64le())
             else -> throw ProtocolException("unknown discovery packet id $id")
         }
-        return DecodedDiscovery(sender, packet)
+        return DecodedDiscovery(sender, packet, version)
+    }
+
+    private fun readMessage(r: ByteReader): DiscoveryPacket.Message {
+        val recipient = r.u64le()
+        r.u32le() // declared data length, capped at 1140: the data runs to the end
+        return DiscoveryPacket.Message(recipient, String(r.rest(), Charsets.UTF_8))
     }
 }
 

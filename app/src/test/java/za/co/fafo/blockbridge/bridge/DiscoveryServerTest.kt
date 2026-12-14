@@ -79,6 +79,40 @@ class DiscoveryServerTest {
         assertEquals(DiscoveryPacket.Message(consoleId, "CONNECTRESPONSE 7 v=0\r\n"), packet)
     }
 
+    /** A 1.26.70 console: its offer arrives as a Reliable packet, and the answer must go back as one. */
+    @Test
+    fun speaksReliableToNewConsoles() {
+        server.setServerData(card)
+        server.start(port)
+        fun sendV1(packet: DiscoveryPacket) {
+            val bytes = DiscoveryCodec.encode(packet, consoleId, DiscoveryCodec.VERSION_RELIABLE)
+            console.send(DatagramPacket(bytes, bytes.size, InetSocketAddress(InetAddress.getLoopbackAddress(), port)))
+        }
+        val offer = DiscoveryPacket.Message(server.networkId, "CONNECTREQUEST 7 v=0\r\n")
+        sendV1(DiscoveryPacket.Reliable(server.networkId, 99, 1, consoleId, offer))
+        assertEquals(DiscoveryPacket.Acknowledgement(consoleId, 99, 1), receive().second)
+        assertEquals(Signal(Signal.OFFER, 7, "v=0\r\n"), signals.poll(3, TimeUnit.SECONDS)!!.second)
+
+        // A repeat is acknowledged again but not handled twice.
+        sendV1(DiscoveryPacket.Reliable(server.networkId, 99, 1, consoleId, offer))
+        assertEquals(DiscoveryPacket.Acknowledgement(consoleId, 99, 1), receive().second)
+        assertTrue(signals.poll(300, TimeUnit.MILLISECONDS) == null)
+
+        // The answer is Reliable and repeats until acknowledged.
+        server.sendSignal(consoleId, Signal(Signal.ANSWER, 7, "v=0\r\n"))
+        val first = receive().second as DiscoveryPacket.Reliable
+        assertEquals(DiscoveryPacket.Message(consoleId, "CONNECTRESPONSE 7 v=0\r\n"), first.message)
+        assertEquals(consoleId, first.recipientId)
+        assertEquals(server.networkId, first.innerSenderId)
+        assertEquals(1L, first.sequence)
+        assertEquals(first, receive().second) // the 100 ms repeat
+        sendV1(DiscoveryPacket.Acknowledgement(server.networkId, first.nonce, first.sequence))
+        Thread.sleep(150)
+        console.soTimeout = 1500
+        val more = generateSequence { runCatching { receive().second }.getOrNull() }.toList()
+        assertTrue("repeats after the ack: ${more.size}", more.size <= 1) // one may already be in flight
+    }
+
     @Test
     fun dropsGarbageWithoutDying() {
         server.setServerData(card)
