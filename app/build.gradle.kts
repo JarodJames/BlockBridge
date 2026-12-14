@@ -25,8 +25,8 @@ android {
         applicationId = "za.co.fafo.blockbridge"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "1.2.0"
+        versionCode = 9
+        versionName = "1.2.1"
     }
 
     signingConfigs {
