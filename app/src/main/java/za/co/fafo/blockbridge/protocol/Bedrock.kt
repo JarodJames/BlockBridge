@@ -152,12 +152,16 @@ class SegmentAssembler(private val maxMessage: Int = 4 shl 20) {
     }
 }
 
-/** The Transfer packet's payload: where the console should go next. */
-fun transferPayload(host: String, port: Int): ByteArray = ByteWriter()
+/**
+ * The Transfer packet's payload: where the console should go next. From protocol 2259 (1.26.70)
+ * the packet ends with an optional "Server Transfer Settings" struct, written here as absent.
+ */
+fun transferPayload(host: String, port: Int, protocol: Int = Templates.RECORDED_PROTOCOL): ByteArray = ByteWriter()
     .string(host)
     .u16le(port)
     .bool(false) // reload world
     .bool(false) // no gathering join info
+    .apply { if (protocol >= Templates.PROTOCOL_26_70) bool(false) } // no transfer UI options
     .toByteArray()
 
 /**
@@ -183,6 +187,10 @@ class HandoffHandshake(
     var compressed = false
         private set
 
+    /** The protocol the console announced in RequestNetworkSettings; picks the packet layouts. */
+    var clientProtocol = Templates.RECORDED_PROTOCOL
+        private set
+
     /** True once the Transfer packet has been produced. */
     var transferred = false
         private set
@@ -198,9 +206,12 @@ class HandoffHandshake(
             if (f.id != PacketId.PLAYER_AUTH_INPUT) listener.onPacketIn(f)
             when (f.id) {
                 PacketId.REQUEST_NETWORK_SETTINGS -> {
-                    if (f.payload.size >= 4) listener.onClientProtocol(ByteReader(f.payload).u32be().toInt())
+                    if (f.payload.size >= 4) {
+                        clientProtocol = ByteReader(f.payload).u32be().toInt()
+                        listener.onClientProtocol(clientProtocol)
+                    }
                     // Sent in the old, uncompressed format; compression applies to everything after it.
-                    send(Frame(PacketId.NETWORK_SETTINGS, Templates.NETWORK_SETTINGS))
+                    send(Frame(PacketId.NETWORK_SETTINGS, Templates.networkSettings(clientProtocol)))
                     compressed = true
                     listener.onStage("network settings")
                 }
@@ -239,7 +250,7 @@ class HandoffHandshake(
                 }
                 PacketId.SET_LOCAL_PLAYER_AS_INITIALISED -> {
                     if (!transferred) {
-                        send(Frame(PacketId.TRANSFER, transferPayload(host, port)))
+                        send(Frame(PacketId.TRANSFER, transferPayload(host, port, clientProtocol)))
                         transferred = true
                         listener.onStage("transfer")
                     }

@@ -26,18 +26,16 @@ Default language: **English (South Africa) – en-ZA**.
 **Release name** (only you see this):
 
 ```
-1.1.0 (4)
+1.2.0 (5)
 ```
 
 **Release notes** (max 500 characters):
 
 ```
 <en-ZA>
-First release on Google Play.
-• Shows your Bedrock server in the Worlds list on PlayStation, Xbox and Switch consoles on the same Wi-Fi.
-• Add your own servers and pick a home server.
-• Live server status: online, version, players and latency.
-• Launcher shortcut to connect your home server in one tap.
+• Works with Minecraft Bedrock 1.26.70 on consoles (fixes "InitialConnection" errors).
+• Edit a server's name and address.
+• Paste host:port into the address box and it fills in the port.
 No ads, no accounts, no tracking.
 </en-ZA>
 ```
