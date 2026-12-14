@@ -36,6 +36,7 @@ fun ServersScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> 
     val settings by vm.settings.collectAsStateWithLifecycle()
     val bridge by vm.bridge.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Preset?>(null) }
     var deleting by remember { mutableStateOf<Preset?>(null) }
 
     Scaffold(
@@ -86,6 +87,7 @@ fun ServersScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> 
                         Row {
                             if (!isRunning) TextButton(onClick = { onConnect(p) }) { Text("Connect") }
                             if (!isHome) TextButton(onClick = { vm.setHome(p.id) }) { Text("Set as home") }
+                            TextButton(onClick = { editing = p }) { Text("Edit") }
                             TextButton(onClick = { deleting = p }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                         }
                     }
@@ -95,7 +97,14 @@ fun ServersScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> 
         }
     }
 
-    if (adding) AddServerDialog(onDismiss = { adding = false }, onAdd = { n, h, p -> vm.addPreset(n, h, p); adding = false })
+    if (adding) ServerDialog(onDismiss = { adding = false }, onSave = { n, h, p -> vm.addPreset(n, h, p); adding = false })
+    editing?.let { e ->
+        ServerDialog(
+            existing = e,
+            onDismiss = { editing = null },
+            onSave = { n, h, p -> vm.editPreset(e.id, n, h, p); editing = null },
+        )
+    }
     deleting?.let { p ->
         AlertDialog(
             onDismissRequest = { deleting = null },
@@ -107,15 +116,16 @@ fun ServersScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> 
     }
 }
 
+/** Adds a server, or edits [existing] when it is given. */
 @Composable
-internal fun AddServerDialog(onDismiss: () -> Unit, onAdd: (String, String, Int) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var host by remember { mutableStateOf("") }
-    var port by remember { mutableStateOf("19132") }
+internal fun ServerDialog(existing: Preset? = null, onDismiss: () -> Unit, onSave: (String, String, Int) -> Unit) {
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var host by remember { mutableStateOf(existing?.host ?: "") }
+    var port by remember { mutableStateOf(existing?.port?.toString() ?: "19132") }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add server") },
+        title = { Text(if (existing == null) "Add server" else "Edit server") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
@@ -133,9 +143,13 @@ internal fun AddServerDialog(onDismiss: () -> Unit, onAdd: (String, String, Int)
         },
         confirmButton = {
             TextButton(onClick = {
-                error = Preset.validate(name, host, port)
-                if (error == null) onAdd(name, host, port.toInt())
-            }) { Text("Add") }
+                // "play.example.com:19133" pasted into Address: move the port to its own field.
+                val (h, p) = Preset.splitAddress(host, port)
+                host = h
+                port = p
+                error = Preset.validate(name, h, p)
+                if (error == null) onSave(name, h, p.toInt())
+            }) { Text(if (existing == null) "Add" else "Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

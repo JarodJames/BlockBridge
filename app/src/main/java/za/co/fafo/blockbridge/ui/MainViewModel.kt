@@ -88,6 +88,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (store.home?.id == p.id) refreshHomeProbe() // the first server becomes home: check it now
         return p
     }
+    fun editPreset(id: String, name: String, host: String, port: Int) {
+        store.edit(id, name, host, port) ?: return
+        // A running bridge restarts with the new address; the home card re-checks it.
+        if (bridge.value.running && bridge.value.preset?.id == id) BridgeService.start(getApplication(), id)
+        if (store.home?.id == id) refreshHomeProbe()
+    }
     fun deletePreset(id: String) = store.delete(id)
     fun updateSettings(change: (Settings) -> Settings) = store.update(change)
 

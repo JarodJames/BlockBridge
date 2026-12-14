@@ -149,7 +149,7 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
         }
     }
 
-    if (adding) AddServerDialog(onDismiss = { adding = false }, onAdd = { n, h, p -> vm.addPreset(n, h, p); adding = false })
+    if (adding) ServerDialog(onDismiss = { adding = false }, onSave = { n, h, p -> vm.addPreset(n, h, p); adding = false })
 }
 
 @Composable
