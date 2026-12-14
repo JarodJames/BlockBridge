@@ -207,6 +207,31 @@ class DiscoveryTest {
 
     private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
 
+    /** A 1.26.70 Reliable packet built by hand from go-nethernet's layout, then decoded and re-encoded. */
+    @Test
+    fun reliableAndAcknowledgementFollowGoNethernetLayout() {
+        val data = "CONNECTREQUEST 9 " + "a=x\r\n".repeat(300) // longer than the 1140 declared cap
+        val inner = ByteWriter().u16le(2).u64le(77).u64le(1).u64le(5).u32le(1140).bytes(data.toByteArray()).toByteArray()
+        val innerPayload = ByteWriter().u16le(DiscoveryCodec.MESSAGE_HEADER_LENGTH + 1140).bytes(inner).toByteArray()
+        val outer = ByteWriter().u16le(3).u64le(77).u64le(1).u64le(5).u64le(0x1122L).u64le(1).bytes(innerPayload).toByteArray()
+        val payload = ByteWriter().u16le(outer.size + 2).bytes(outer).toByteArray()
+
+        val decoded = DiscoveryCodec.decode(seal(payload))
+        assertEquals(77L, decoded.senderId)
+        assertEquals(1L, decoded.version)
+        assertEquals(DiscoveryPacket.Reliable(5, 0x1122L, 1, 77, DiscoveryPacket.Message(5, data)), decoded.packet)
+        assertArrayEquals(payload, DiscoveryCodec.payload(decoded.packet, 77, 1))
+
+        val ack = DiscoveryCodec.payload(DiscoveryPacket.Acknowledgement(77, 0x1122L, 1), 5, 1)
+        assertArrayEquals(ByteWriter().u16le(44).u16le(4).u64le(5).u64le(1).u64le(77).u64le(0x1122L).u64le(1).toByteArray(), ack)
+        assertEquals(DiscoveryPacket.Acknowledgement(77, 0x1122L, 1), DiscoveryCodec.decode(seal(ack)).packet)
+
+        // A Reliable packet may only wrap a Message.
+        val wrapsRequest = ByteWriter().u16le(3).u64le(77).u64le(1).u64le(5).u64le(1).u64le(1)
+            .bytes(requestPayload(77, 20)).toByteArray()
+        assertThrows { DiscoveryCodec.decode(seal(ByteWriter().u16le(wrapsRequest.size + 2).bytes(wrapsRequest).toByteArray())) }
+    }
+
     private fun seal(payload: ByteArray) = DiscoveryCrypto.checksum(payload) + DiscoveryCrypto.encrypt(payload)
 
     private fun requestPayload(sender: Long, length: Int) =
