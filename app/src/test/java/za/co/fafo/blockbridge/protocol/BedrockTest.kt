@@ -127,5 +127,22 @@ class BedrockTest {
         assertArrayEquals(transferPayload("minecraft.fa-fo.co.za", 19132), frame.payload)
         assertTrue(hs.transferred)
         assertEquals(listOf("network settings", "login", "resource packs", "start game", "spawn", "transfer"), stages)
+        // A 26.60 console gets the 2225 layouts.
+        assertEquals(10, BatchCodec.decode(ns.single(), false).single().payload.size)
+    }
+
+    /** A 26.70 console (protocol 2259) needs the SCTP byte in NetworkSettings and the UI-options flag in Transfer. */
+    @Test
+    fun handshakeSpeaks2259() {
+        val hs = HandoffHandshake("minecraft.fa-fo.co.za", 19132)
+        fun console(id: Int, payload: ByteArray = ByteArray(0)) =
+            hs.onMessage(BatchCodec.encode(listOf(Frame(id, payload)), hs.compressed))
+
+        val ns = console(PacketId.REQUEST_NETWORK_SETTINGS, byteArrayOf(0, 0, 0x08, 0xD3.toByte())) // 2259
+        assertEquals(2259, hs.clientProtocol)
+        assertArrayEquals(Templates.NETWORK_SETTINGS + byteArrayOf(0), BatchCodec.decode(ns.single(), false).single().payload)
+
+        val frame = console(PacketId.SET_LOCAL_PLAYER_AS_INITIALISED, byteArrayOf(1)).flatMap { BatchCodec.decode(it, true) }.single()
+        assertArrayEquals(transferPayload("minecraft.fa-fo.co.za", 19132) + byteArrayOf(0), frame.payload)
     }
 }

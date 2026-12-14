@@ -19,6 +19,19 @@ data class Preset(
     val address: String get() = if (port == 19132) host else "$host:$port"
 
     companion object {
+        private val hostWithPort = Regex("""^([^:\[\]]+):(\d{1,5})$""")
+        private val bracketedWithPort = Regex("""^\[([^\]]+)]:(\d{1,5})$""")
+
+        /**
+         * Splits a pasted "host:port" (or "[ipv6]:port") into its parts, so the port does not
+         * end up inside the host name. Anything else comes back unchanged with [port].
+         */
+        fun splitAddress(host: String, port: String): Pair<String, String> {
+            val h = host.trim()
+            val m = hostWithPort.matchEntire(h) ?: bracketedWithPort.matchEntire(h)
+            return if (m != null) m.groupValues[1] to m.groupValues[2] else h to port
+        }
+
         fun validate(name: String, host: String, port: String): String? = when {
             name.isBlank() -> "Give the server a name"
             host.isBlank() -> "Enter the server address"
@@ -60,6 +73,14 @@ class PresetStore private constructor(context: Context) {
         val hadHome = home != null
         save(presets.value + p)
         if (!hadHome) setHome(p.id)
+        return p
+    }
+
+    /** Changes a server in place, keeping its id (and so its home status and position). */
+    fun edit(id: String, name: String, host: String, port: Int): Preset? {
+        val old = find(id) ?: return null
+        val p = old.copy(name = name.trim(), host = host.trim(), port = port)
+        save(presets.value.map { if (it.id == id) p else it })
         return p
     }
 

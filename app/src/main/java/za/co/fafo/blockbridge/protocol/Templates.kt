@@ -16,8 +16,19 @@ object Templates {
     const val RECORDED_PROTOCOL = 2225
     const val RECORDED_VERSION = "1.26.60"
 
+    /**
+     * 1.26.70: NetworkSettings gains a trailing SCTP recovery profile byte and Transfer an optional
+     * UI-options struct (Mojang/bedrock-protocol-docs v1.26.70, CloudburstMC/Protocol v2259). The
+     * other templated packets keep their 2225 wire layout.
+     */
+    const val PROTOCOL_26_70 = 2259
+
     /** Threshold 256, flate, no client throttling. */
     val NETWORK_SETTINGS: ByteArray = Hex.decode("00010000000000000000")
+
+    /** [NETWORK_SETTINGS] in the console's layout: 2259+ adds SCTP recovery profile 0 (Default). */
+    fun networkSettings(protocol: Int): ByteArray =
+        if (protocol >= PROTOCOL_26_70) NETWORK_SETTINGS + byteArrayOf(0) else NETWORK_SETTINGS
     /** PlayStatus LoginSuccess. */
     val PLAY_STATUS_LOGIN_SUCCESS: ByteArray = Hex.decode("00000000")
     /** PlayStatus PlayerSpawn. */

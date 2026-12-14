@@ -73,7 +73,8 @@ class BridgeService : Service() {
         startInForeground(buildNotification(BridgeState(running = true, preset = preset)))
         acquireLocks()
 
-        if (engine?.preset?.id != preset.id) {
+        // Compares the whole preset, so an edited address restarts the engine.
+        if (engine?.preset != preset) {
             engine?.stop()
             store.lastRunning = preset.id
             engine = BridgeEngine(applicationContext, preset).also { it.start() }
