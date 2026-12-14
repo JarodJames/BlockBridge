@@ -53,7 +53,7 @@ fun DebugScreen(vm: MainViewModel, modifier: Modifier) {
     ) {
         item {
             Text("Debug", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
-            Text("Block Bridge ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Block Bridge ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
             Card(Modifier.fillMaxWidth()) {
@@ -114,7 +114,7 @@ fun DebugScreen(vm: MainViewModel, modifier: Modifier) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
-                    val file = BridgeLog.exportForSharing(BuildConfig.VERSION_NAME)
+                    val file = BridgeLog.exportForSharing("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                     if (file == null) {
                         Toast.makeText(context, "No log yet", Toast.LENGTH_SHORT).show()
                     } else {
