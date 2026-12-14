@@ -26,7 +26,7 @@ Default language: **English (South Africa) – en-ZA**.
 **Release name** (only you see this):
 
 ```
-1.2.0 (5)
+1.2.0 (6)
 ```
 
 **Release notes** (max 500 characters):
