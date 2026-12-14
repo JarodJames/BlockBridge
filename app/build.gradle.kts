@@ -25,7 +25,7 @@ android {
         applicationId = "za.co.fafo.blockbridge"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
+        versionCode = 10
         versionName = "1.2.1"
     }
 
