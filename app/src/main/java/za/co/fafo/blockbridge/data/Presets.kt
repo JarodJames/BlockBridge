@@ -48,7 +48,6 @@ data class Settings(
     val debug: Boolean = false,
     val answerMode: AnswerMode = AnswerMode.INLINE,
     val resendAnswer: Boolean = false,
-    val batteryPromptShown: Boolean = false,
     /** Debug: the version the world card advertises, sent exactly as typed. Blank uses the server's. */
     val cardVersion: String = "",
 )
@@ -98,17 +97,11 @@ class PresetStore private constructor(context: Context) {
             putBoolean("debug", s.debug)
             putString("answer_mode", s.answerMode.name)
             putBoolean("resend_answer", s.resendAnswer)
-            putBoolean("battery_prompt_shown", s.batteryPromptShown)
             putString("card_version", s.cardVersion)
         }
         za.co.fafo.blockbridge.bridge.BridgeLog.debug = s.debug
         _settings.value = s
     }
-
-    /** The preset the bridge last ran, used if the system restarts the service without its intent. */
-    var lastRunning: String?
-        get() = prefs.getString("last_running", null)
-        set(value) = prefs.edit { putString("last_running", value) }
 
     private fun save(list: List<Preset>) {
         val arr = JSONArray()
@@ -132,7 +125,6 @@ class PresetStore private constructor(context: Context) {
         debug = prefs.getBoolean("debug", false),
         answerMode = runCatching { AnswerMode.valueOf(prefs.getString("answer_mode", null)!!) }.getOrDefault(AnswerMode.INLINE),
         resendAnswer = prefs.getBoolean("resend_answer", false),
-        batteryPromptShown = prefs.getBoolean("battery_prompt_shown", false),
         cardVersion = prefs.getString("card_version", "") ?: "",
     )
 

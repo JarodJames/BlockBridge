@@ -145,7 +145,7 @@ PS5 ──HTTP signaling TCP 19132 + WebRTC UDP 19132, own identity──▶ Gey
   Spawn and then Transfer. NetherNetProxy's recorded protocol-2225 templates can be ported under
   its MIT licence.
 - Gameplay never touches the phone. A locked or backgrounded phone cannot drop a session in
-  progress. The foreground service only matters for new joins and rejoins.
+  progress. The bridge only matters for new joins and rejoins.
 - Costs: the console loads twice per join. Templates are tied to the protocol version and will need
   re-recording when Mojang changes those packets. The phone cannot see disconnects after the
   hand-off, so "consoles using this phone" becomes hand-offs in progress and completed, plus the

@@ -1,9 +1,8 @@
 package za.co.fafo.blockbridge.ui
 
 import android.app.Application
-import android.content.Context
-import android.os.PowerManager
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -13,17 +12,22 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import za.co.fafo.blockbridge.bridge.BridgeEngine
 import za.co.fafo.blockbridge.bridge.BridgeRuntime
 import za.co.fafo.blockbridge.bridge.BridgeState
+import za.co.fafo.blockbridge.bridge.LocalNetwork
 import za.co.fafo.blockbridge.bridge.ServerView
 import za.co.fafo.blockbridge.data.Preset
 import za.co.fafo.blockbridge.data.PresetStore
 import za.co.fafo.blockbridge.data.Settings
 import za.co.fafo.blockbridge.protocol.ProbeResult
 import za.co.fafo.blockbridge.protocol.StatusClient
-import za.co.fafo.blockbridge.service.BridgeService
 
-class MainViewModel(app: Application) : AndroidViewModel(app) {
+/**
+ * Owns the bridge, which runs only while the app is on screen: [onAppShown] starts it and
+ * [onAppHidden] stops it. Living here rather than in the activity, it survives screen rotation.
+ */
+class MainViewModel(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
     private val store = PresetStore.get(app)
     private val statusClient = StatusClient()
 
@@ -35,10 +39,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _homeStatus = MutableStateFlow(ServerView())
     val homeStatus: StateFlow<ServerView> = _homeStatus
 
-    private val _batteryUnrestricted = MutableStateFlow(true)
-    val batteryUnrestricted: StateFlow<Boolean> = _batteryUnrestricted
-
     private var probeJob: Job? = null
+    private var engine: BridgeEngine? = null
+
+    /** The server to go back to when the app is shown again. Null means the home server. */
+    private var lastConnected: String?
+        get() = saved["last_connected"]
+        set(value) { saved["last_connected"] = value }
 
     val home: Preset? get() = store.home
 
@@ -74,9 +81,40 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         startHomeProbe()
     }
 
-    fun connect(context: Context, preset: Preset) = BridgeService.start(context, preset.id)
-    fun disconnect(context: Context) = BridgeService.stop(context)
-    fun refreshRunning(context: Context) = bridge.value.preset?.let { BridgeService.refresh(context, it.id) }
+    /**
+     * Connects as soon as the app is on screen. Without local network access it waits for the user
+     * to tap Connect, so the permission question comes with a reason and not on every launch.
+     */
+    fun onAppShown() {
+        if (engine != null || !LocalNetwork.granted(getApplication())) return
+        (store.find(lastConnected) ?: store.home)?.let(::connect)
+    }
+
+    /** Android may freeze an app that is off screen at any moment, so stop cleanly instead. */
+    fun onAppHidden() = stopEngine()
+
+    fun connect(preset: Preset) {
+        lastConnected = preset.id
+        // Compares the whole preset, so an edited address restarts the bridge.
+        if (engine?.preset == preset) return
+        stopEngine()
+        engine = BridgeEngine(getApplication(), preset).also { it.start() }
+    }
+
+    /** Stays off until the user connects or opens the app again, which goes back to the home server. */
+    fun disconnect() {
+        lastConnected = null
+        stopEngine()
+    }
+
+    fun refreshRunning() = engine?.refresh()
+
+    private fun stopEngine() {
+        engine?.stop()
+        engine = null
+    }
+
+    override fun onCleared() = stopEngine()
 
     fun setHome(id: String) {
         store.setHome(id)
@@ -89,16 +127,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return p
     }
     fun editPreset(id: String, name: String, host: String, port: Int) {
-        store.edit(id, name, host, port) ?: return
+        val p = store.edit(id, name, host, port) ?: return
         // A running bridge restarts with the new address; the home card re-checks it.
-        if (bridge.value.running && bridge.value.preset?.id == id) BridgeService.start(getApplication(), id)
+        if (engine?.preset?.id == id) connect(p)
         if (store.home?.id == id) refreshHomeProbe()
     }
     fun deletePreset(id: String) = store.delete(id)
     fun updateSettings(change: (Settings) -> Settings) = store.update(change)
-
-    fun checkBattery(context: Context) {
-        val pm = context.getSystemService(PowerManager::class.java)
-        _batteryUnrestricted.value = pm.isIgnoringBatteryOptimizations(context.packageName)
-    }
 }
