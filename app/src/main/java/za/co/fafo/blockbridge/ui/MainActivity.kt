@@ -1,10 +1,6 @@
 package za.co.fafo.blockbridge.ui
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -20,15 +16,17 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import za.co.fafo.blockbridge.R
 import za.co.fafo.blockbridge.bridge.BridgeLog
 import za.co.fafo.blockbridge.bridge.LocalNetwork
@@ -37,15 +35,11 @@ import za.co.fafo.blockbridge.data.Preset
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
 
-    /** The preset to start once the permission questions are answered. */
+    /** The preset to start once the permission question is answered. */
     private var pendingConnect: Preset? = null
-    private var showBatteryDialog by mutableStateOf(false)
     private var showLocalNetworkDialog by mutableStateOf(false)
 
-    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        if (result[Manifest.permission.POST_NOTIFICATIONS] == false) {
-            BridgeLog.w("UI", "Notification permission denied; the bridge still runs, without a visible notification")
-        }
+    private val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         val preset = pendingConnect
         pendingConnect = null
         if (!LocalNetwork.granted(this)) {
@@ -53,7 +47,7 @@ class MainActivity : ComponentActivity() {
             showLocalNetworkDialog = true
             return@registerForActivityResult
         }
-        preset?.let { startBridge(it) }
+        preset?.let(vm::connect)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,6 +55,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             BlockBridgeTheme {
+                // A phone that locks itself would stop the bridge while a console is joining.
+                val bridge by vm.bridge.collectAsStateWithLifecycle()
+                val view = LocalView.current
+                DisposableEffect(view, bridge.running) {
+                    view.keepScreenOn = bridge.running
+                    onDispose { view.keepScreenOn = false }
+                }
                 var tab by rememberSaveable { mutableIntStateOf(0) }
                 Scaffold(
                     bottomBar = {
@@ -82,28 +83,10 @@ class MainActivity : ComponentActivity() {
                 ) { padding ->
                     val modifier = Modifier.padding(padding)
                     when (tab) {
-                        0 -> HomeScreen(vm, modifier, onConnect = ::connect, onAllowBattery = ::openBatterySettings)
+                        0 -> HomeScreen(vm, modifier, onConnect = ::connect)
                         1 -> ServersScreen(vm, modifier, onConnect = { connect(it); tab = 0 })
                         else -> DebugScreen(vm, modifier)
                     }
-                }
-                if (showBatteryDialog) {
-                    AlertDialog(
-                        onDismissRequest = { showBatteryDialog = false },
-                        title = { Text("Keep running in the background?") },
-                        text = {
-                            Text(
-                                "Many phones (Samsung, Xiaomi and others) freeze background apps while the screen is " +
-                                    "off, and consoles would stop seeing the server. Allow Block Bridge to ignore battery " +
-                                    "optimisation so it keeps answering. On Samsung, also add it to \"Never sleeping apps\"; " +
-                                    "on Xiaomi, turn on Autostart (see the README).",
-                            )
-                        },
-                        confirmButton = {
-                            TextButton(onClick = { showBatteryDialog = false; openBatterySettings() }) { Text("Allow") }
-                        },
-                        dismissButton = { TextButton(onClick = { showBatteryDialog = false }) { Text("Not now") } },
-                    )
                 }
                 if (showLocalNetworkDialog) {
                     AlertDialog(
@@ -113,7 +96,7 @@ class MainActivity : ComponentActivity() {
                             Text(
                                 "Consoles find and join the server through this phone over your Wi-Fi, and Android " +
                                     "blocks that unless Block Bridge may use the local network. In Settings, open " +
-                                    "Permissions > Nearby devices and choose Allow, then tap Connect again.",
+                                    "Permissions > Nearby devices and choose Allow, then come back to connect.",
                             )
                         },
                         confirmButton = {
@@ -133,9 +116,19 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        vm.onAppShown()
+    }
+
+    // onStop, not onPause: a dialog, the share sheet or split screen leaves the app visible.
+    override fun onStop() {
+        if (!isChangingConfigurations) vm.onAppHidden()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
-        vm.checkBattery(this)
         vm.startHomeProbe()
     }
 
@@ -153,45 +146,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun connect(preset: Preset) {
-        val missing = buildList {
-            if (Build.VERSION.SDK_INT >= 33 &&
-                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-            if (!LocalNetwork.granted(this@MainActivity)) add(LocalNetwork.PERMISSION)
-        }
-        if (missing.isNotEmpty()) {
+        if (!LocalNetwork.granted(this)) {
             pendingConnect = preset
-            permissions.launch(missing.toTypedArray())
+            localNetworkPermission.launch(LocalNetwork.PERMISSION)
             return
         }
-        startBridge(preset)
+        vm.connect(preset)
     }
 
     private fun openAppSettings() {
         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()))
-    }
-
-    private fun startBridge(preset: Preset) {
-        vm.connect(this, preset)
-        vm.checkBattery(this)
-        if (!vm.batteryUnrestricted.value && !vm.settings.value.batteryPromptShown) {
-            vm.updateSettings { it.copy(batteryPromptShown = true) }
-            showBatteryDialog = true
-        }
-    }
-
-    // The app's core function is answering consoles while the screen is off, and OEM battery managers
-    // freeze it otherwise. Asked once after the first Connect; the user can decline.
-    @SuppressLint("BatteryLife")
-    private fun openBatterySettings() {
-        val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:$packageName".toUri())
-        try {
-            startActivity(direct)
-        } catch (_: Exception) {
-            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-        }
     }
 
     companion object {

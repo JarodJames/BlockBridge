@@ -26,16 +26,16 @@ Default language: **English (South Africa) – en-ZA**.
 **Release name** (only you see this):
 
 ```
-1.2.1 (9)
+1.3.0 (11)
 ```
 
 **Release notes** (max 500 characters):
 
 ```
 <en-ZA>
-• Works with Minecraft Bedrock 1.26.70 on consoles (fixes "InitialConnection" errors).
-• Edit a server's name and address.
-• Paste host:port into the address box and it fills in the port.
+• Connects by itself when you open the app, and stops when you leave it.
+• Nothing runs in the background any more: no notification and no battery settings to change.
+• Tells you when a console has been sent to the server, so you know you can close the app.
 No ads, no accounts, no tracking.
 </en-ZA>
 ```
@@ -65,10 +65,11 @@ Consoles have no "Add Server" button in Minecraft Bedrock. Block Bridge fixes th
 
 HOW IT WORKS
 1. Add your server's address and port in the app.
-2. Tap Connect.
+2. Tap Connect. After the first time, the app connects by itself when you open it.
 3. On the console, open Play → Worlds and pick your server.
+4. Keep the app open until the console has joined. Then you can close it.
 
-The console loads briefly, then moves straight to your real server, signed in with its own account. Gameplay never goes through the phone, so you can lock it or use other apps while you play. Keep the app connected only while people are joining.
+The console loads briefly, then moves straight to your real server, signed in with its own account. Gameplay never goes through the phone, so once you're in you can lock it or use other apps. Open the app again when someone else wants to join.
 
 WHAT YOU NEED
 • A Bedrock server that accepts NetherNet (WebRTC) connections, for example Geyser with "transport: nethernet". Older RakNet-only servers will not work.
@@ -78,6 +79,7 @@ FEATURES
 • Save several servers and choose a home server
 • Server status: online or offline, version, player count and latency
 • See which consoles are looking for games and which have joined
+• Nothing runs in the background
 • Launcher shortcut: Connect home server
 • Debug log you can share if a console won't connect
 
@@ -170,42 +172,11 @@ through Android's share sheet, which Play doesn't count as collection.
 
 All **No / not applicable**.
 
-### Foreground service permissions
+### Foreground service permissions and battery optimisation
 
-| Field | Value |
-| --- | --- |
-| Foreground service type | Connected device |
-| Task | Other: answering LAN game discovery and join requests from game consoles on the same Wi-Fi |
-
-Description of the feature:
-
-```
-When the user taps Connect, Block Bridge starts a foreground service that answers LAN game discovery and join requests from game consoles (PlayStation, Xbox, Nintendo Switch) on the same Wi-Fi network, then hands each console off to the user's game server. Consoles look for LAN games whenever a player opens their Worlds list, so the phone has to keep answering while its screen is off or another app is open. The service shows a persistent notification with a Stop button and ends when the user taps Disconnect or Stop.
-```
-
-User impact if the task is deferred or interrupted:
-
-```
-If the service is stopped or delayed, the server disappears from the console's Worlds list and players can't join until the user reopens the app and reconnects.
-```
-
-Video link: `[FILL IN: unlisted YouTube link]`. Record this on your phone (screen recording, about
-30–60 seconds):
-
-1. Open Block Bridge and tap **Connect**; the notification appears.
-2. Pull down the notification shade to show it, with its Stop button.
-3. Lock the phone or switch to another app.
-4. On the console (film the TV), open **Play → Worlds**: the server is listed, and joining works.
-5. Back on the phone, tap **Disconnect**; the notification goes away.
-
-### Battery optimisation (no form, but have the answer ready)
-
-The app asks to ignore battery optimisation because its core function is answering consoles on the
-local network while the phone's screen is off. The bridge runs as a `connectedDevice` foreground
-service, but phone makers' battery managers (Samsung, Xiaomi and others) still freeze or kill
-background apps unless they are exempt, and consoles then stop seeing the server. It asks once,
-after the user's first Connect, and the user can decline; the bridge still works while the app is
-open.
+**Not applicable** from 1.3.0: the app has no foreground service and doesn't ask to ignore battery
+optimisation, so it needs no declaration or video. If Play Console still asks for the foreground
+service declaration, an older version is still active on one of the tracks.
 
 ---
 
@@ -228,6 +199,5 @@ outside this PC.
 - [ ] Installed this exact version on a phone and a console joined
 - [ ] Privacy policy published and its URL pasted in
 - [ ] Icon, feature graphic and at least 2 screenshots uploaded
-- [ ] Foreground service video uploaded (unlisted) and linked
 - [ ] Every section on the App content page shows a green tick
 - [ ] Closed test running with 12+ testers for 14 days (personal accounts)

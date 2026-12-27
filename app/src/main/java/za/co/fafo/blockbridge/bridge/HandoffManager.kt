@@ -73,8 +73,12 @@ class HandoffManager(
         }
     }
 
+    /**
+     * Ends every join in progress. Consoles that already got their Transfer are left to hang up by
+     * themselves a few seconds later, so closing the app right then doesn't cut the hand-off short.
+     */
     fun closeAll() {
-        sessions.values.forEach { it.abort("bridge stopped") }
+        sessions.values.filter { it.stage != ConsoleSession.Stage.TRANSFERRED }.forEach { it.abort("bridge stopped") }
     }
 
     private fun errorName(code: Int?): String = when (code) {

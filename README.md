@@ -25,8 +25,8 @@ PS5 ──HTTP signaling (TCP 19132) + WebRTC (UDP 19132), with its own Xbox ide
 3. The console reconnects to the real server **directly**, signed in as the player, exactly as if
    it had an "Add Server" button. **Gameplay never goes through the phone.**
 
-So a locked or busy phone can't drop a game in progress. The bridge only has to be running when
-someone joins or rejoins. The console loads twice in a row; that is expected.
+So closing the app or locking the phone can't drop a game in progress. The app only has to be open
+when someone joins or rejoins. The console loads twice in a row; that is expected.
 
 Why this design instead of a relay or a pure signaling bridge: see
 [docs/PROTOCOL_FINDINGS.md](docs/PROTOCOL_FINDINGS.md). In short, consoles send no Microsoft
@@ -40,25 +40,31 @@ identity on LAN joins and Geyser requires one.
 2. Open Block Bridge. The first time, tap **Add server** and enter a name, the server's address
    (for example `minecraft.fa-fo.co.za`) and port 19132. The first server you add becomes the
    home server.
-3. Tap **Connect**. Allow notifications, and allow it to ignore battery optimisation when asked.
+3. Tap **Connect**. On Android 17 and later, allow **Nearby devices** when asked. After this first
+   time, the app connects by itself whenever you open it.
 4. On the console: **Minecraft → Play → Worlds →** the name you gave the server.
    - If the tab shows **Worlds (1)** but the list is empty, the console found the world but its
      account isn't allowed to show it. Open **Social**: a "Multiplayer is disabled" banner means
      an account setting is blocking all LAN worlds, not only this one. Check the Microsoft
      account's Xbox privacy settings ("join multiplayer games" and "cross-network play") and, for
      a PlayStation child account, Family Management. PS Plus isn't needed to see or join the world.
-5. The first join over plain HTTP shows a one-time "trust this server" prompt on the console;
+5. Keep Block Bridge open until it says the console was sent to the server. Then you can close it.
+6. The first join over plain HTTP shows a one-time "trust this server" prompt on the console;
    accept it. Setting up HTTPS removes the prompt (see below).
+
+The bridge runs only while Block Bridge is on screen, and it keeps the screen on meanwhile. Leaving
+the app or locking the phone stops it, which cancels a join that is still in progress. Coming back
+reconnects to the same server.
 
 Other features:
 - **Servers tab:** add or delete your own servers (name, host, port), connect to any of them, and
   pick which one is **home**. The app ships with no servers; nothing is built in.
-- **Launcher shortcut:** long-press the app icon → **Connect home server**.
+- **Launcher shortcut:** long-press the app icon → **Connect home server**. Useful if you were last
+  connected to another server.
 - **Status:** server online/offline, MOTD, version, players, latency of the status check, consoles
   joining now, consoles currently looking at the LAN list, how many were sent to the server, and
   readable errors such as "UDP port 7551 is in use", "Server not responding" or "Connection
-  refused on TCP 19132". The same summary is shown in the notification, which has a **Stop**
-  button.
+  refused on TCP 19132".
 
 ## Build and install
 
@@ -117,10 +123,6 @@ The bundle lands in `app/build/outputs/bundle/release/app-release.aab`, signed w
 (Play uses it as the upload key). The per-CPU APK splits are switched off automatically for
 `bundle*` tasks, because Play makes those APKs itself. Run `bundleRelease` and `assembleRelease`
 as separate commands, or the APKs come out without the splits.
-
-The foreground service uses the `connectedDevice` type (the phone talks to consoles on the
-Wi-Fi). Play Console asks for a declaration and a short video of it: tap **Connect**, show the
-notification, and show the world appearing on a console.
 
 ## Server and router setup
 
@@ -235,21 +237,6 @@ curl -v http://minecraft.fa-fo.co.za:19132/v1/join
 You should get JSON such as `{"name":"…","protocol":2225,"version":"1.26.60",…}`. Block Bridge
 shows the same check on its Home screen.
 
-## Keeping it running (battery settings)
-
-The app runs a foreground service (`connectedDevice`) with a persistent notification, holds a partial
-wake lock, Wi-Fi locks (high-performance, plus low-latency on Android 10+) and a multicast lock so
-LAN broadcasts keep arriving with the screen off. It restarts on the same server if Android kills
-it (`START_REDELIVER_INTENT`). Some phone makers still freeze background apps, so also:
-
-- **Samsung (One UI):** Settings → Apps → Block Bridge → Battery → **Unrestricted**. Also
-  Settings → Battery → Background usage limits → make sure Block Bridge is not under "Sleeping" or
-  "Deep sleeping" apps (add it to **Never sleeping apps**).
-- **Xiaomi / Redmi / POCO (MIUI, HyperOS):** Settings → Apps → Manage apps → Block Bridge →
-  Battery saver → **No restrictions**, and turn on **Autostart**. In the recent-apps screen,
-  long-press Block Bridge and lock it.
-- Others: see https://dontkillmyapp.com for your brand.
-
 ## Debug mode and sending logs
 
 **Debug tab → Debug logging** records every discovery packet, every signaling message (full SDP),
@@ -282,12 +269,11 @@ Turn on debug logging first, connect, and keep the Home tab open.
    - Note which line the log stops at if it fails. Stopping before "ICE connected" points at the
      LAN or the answer; stopping after "start game" points at the recorded templates; a failure
      after "transfer" is between the PS5 and your server (ports, 443/80, Geyser).
-3. **Switching apps or locking the phone for 10+ minutes doesn't drop the session.**
-   - Play for at least 10 minutes with the phone locked and a different app opened before locking.
+3. **Closing the app after a join doesn't drop the session.**
+   - Wait for "Sent to the server" in the app, then lock the phone and play for at least 10 minutes.
      Gameplay doesn't use the phone, so this should never drop.
-   - Then the real test of the service: still with the phone locked, leave the server on the PS5,
-     go back to the Worlds list and join again. The world must still be listed and the join must work.
-     If it isn't listed, fix the battery settings above.
+   - Leave the server on the PS5, open Block Bridge again and rejoin from the Worlds list. The app
+     reconnects by itself, and the world must be listed again within a few seconds.
 
 ## Troubleshooting
 
@@ -296,6 +282,7 @@ Turn on debug logging first, connect, and keep the Home tab open.
 | "UDP port 7551 is in use" | Minecraft or Bedrock Together is running on the phone | Close them; the bridge retries every 5 s |
 | No console under "On LAN list" | Phone and console on different networks, or isolation | Same Wi-Fi, not guest; disable AP/client isolation |
 | Join times out before "ICE connected" | Wi-Fi blocks device-to-device UDP | Try the phone's hotspot; try Trickle/Both or Resend |
+| The world disappears from the list, or a join stops partway | Block Bridge was closed, or the phone was locked | Open the app and keep it on screen until the console has joined |
 | Console loads, then "Unable to connect to world" after the transfer | Server ports, 443/80 dropped, or Geyser config | Run the `curl` check from outside; see router setup |
 | Hangs after "start game" | Mojang changed a login packet | Update the templates (below) |
 | "Connection refused on TCP 19132" | TCP not forwarded, or Geyser not running | Port forward TCP and UDP, Windows Firewall rules |
@@ -317,7 +304,6 @@ paste the hex into `Templates.kt`.
 app/src/main/java/za/co/fafo/blockbridge/
   protocol/   discovery codec, ServerData, signals, SDP, Bedrock batches and hand-off (pure Kotlin, unit-tested)
   bridge/     UDP 7551 server, WebRTC console sessions (libwebrtc), engine, log
-  service/    foreground service, locks, notification
   data/       saved servers and settings
   ui/         Compose screens: Home, Servers, Debug
 docs/PROTOCOL_FINDINGS.md   research notes with sources

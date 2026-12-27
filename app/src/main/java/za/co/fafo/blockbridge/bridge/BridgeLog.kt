@@ -27,6 +27,7 @@ object BridgeLog {
     }
 
     private const val MAX_LINES = 3000
+    private const val SHARE_FILE = "blockbridge-share.txt"
     private const val MAX_FILE_BYTES = 4L shl 20
     private val TIME = ThreadLocal.withInitial { SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US) }
 
@@ -80,24 +81,28 @@ object BridgeLog {
 
     fun snapshot(): List<Line> = synchronized(lines) { lines.toList() }
 
+    /** Deletes the log everywhere: memory, both log files and the copy made for sharing. */
     fun clear() {
         synchronized(lines) { lines.clear() }
         _version.value = _version.value + 1
         writer.execute {
-            file?.delete()
-            file?.parentFile?.let { File(it, "blockbridge.1.log").delete() }
+            dir?.let { d -> listOf("blockbridge.log", "blockbridge.1.log", SHARE_FILE).forEach { File(d, it).delete() } }
+        }
+    }
+
+    /** Waits until everything logged or cleared so far has reached the files. */
+    internal fun flush() {
+        try {
+            writer.submit {}.get()
+        } catch (_: Exception) {
         }
     }
 
     /** Waits for pending writes and returns a file with a device header followed by both log files. */
     fun exportForSharing(appVersion: String): File? {
         val d = dir ?: return null
-        val done = writer.submit {}
-        try {
-            done.get()
-        } catch (_: Exception) {
-        }
-        val out = File(d, "blockbridge-share.txt")
+        flush()
+        val out = File(d, SHARE_FILE)
         out.writeText(
             buildString {
                 appendLine("Block Bridge $appVersion log export")

@@ -3,14 +3,13 @@ package za.co.fafo.blockbridge.bridge
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -65,14 +64,15 @@ data class BridgeState(
     val network: NetworkView = NetworkView(),
 )
 
-/** What the UI and notification observe. Only one bridge runs at a time. */
+/** What the UI observes. Only one bridge runs at a time. */
 object BridgeRuntime {
     val state = MutableStateFlow(BridgeState())
 }
 
 /**
  * Runs one bridge for one preset: advertises it on the LAN, hands joining consoles off to the
- * server, and keeps checking the server's status. Owned by [za.co.fafo.blockbridge.service.BridgeService].
+ * server, and keeps checking the server's status. Owned by [za.co.fafo.blockbridge.ui.MainViewModel],
+ * which runs it only while the app is on screen. Use a new engine for every start.
  */
 class BridgeEngine(private val context: Context, val preset: Preset) {
     private val tag = "Bridge"
@@ -81,9 +81,8 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
     private val statusClient = StatusClient()
     private val nonce = ServerData.newNonce()
     private val seen = ConcurrentHashMap<String, Long>()
-    private var refreshJob: Job? = null
-
-    val state: StateFlow<BridgeState> = BridgeRuntime.state
+    private var multicastLock: WifiManager.MulticastLock? = null
+    @Volatile private var stopped = false
 
     private val handoffs: HandoffManager = HandoffManager(
         factory = { WebRtc.factory(context) },
@@ -112,10 +111,11 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
 
     fun start() {
         BridgeRuntime.state.value = BridgeState(running = true, preset = preset)
+        acquireMulticastLock()
         BridgeLog.i(tag, "Starting for ${preset.name} (${preset.host}:${preset.port})")
         discovery.setServerData(card(null))
         scope.launch { bindLoop() }
-        refreshJob = scope.launch { statusLoop() }
+        scope.launch { statusLoop() }
         scope.launch {
             // Apply a version override from the Debug tab straight away, not at the next status poll.
             store.settings.map { it.cardVersion.trim() }.distinctUntilChanged().drop(1).collect { v ->
@@ -137,17 +137,36 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
                 WebRtc.factory(context)
             } catch (t: Throwable) {
                 BridgeLog.e(tag, "WebRTC failed to load", t)
-                BridgeRuntime.state.update { it.copy(bridgeError = "WebRTC failed to load on this phone: ${t.message}") }
+                updateState { it.copy(bridgeError = "WebRTC failed to load on this phone: ${t.message}") }
             }
         }
     }
 
     fun stop() {
         BridgeLog.i(tag, "Stopping")
+        synchronized(BridgeRuntime) {
+            stopped = true
+            BridgeRuntime.state.value = BridgeState()
+        }
+        scope.cancel()
         handoffs.closeAll()
         discovery.stop()
-        scope.cancel()
-        BridgeRuntime.state.value = BridgeState()
+        multicastLock?.let { if (it.isHeld) it.release() }
+        multicastLock = null
+    }
+
+    /**
+     * Changes the shared state unless this engine has been stopped. A status check or hand-off that
+     * is still finishing after [stop] must not write into the state of the engine that follows.
+     */
+    private fun updateState(change: (BridgeState) -> BridgeState) = synchronized(BridgeRuntime) {
+        if (!stopped) BridgeRuntime.state.update(change)
+    }
+
+    /** Without it many phones drop Wi-Fi broadcasts, which is how consoles look for LAN games. */
+    private fun acquireMulticastLock() {
+        val wifi = context.applicationContext.getSystemService(WifiManager::class.java) ?: return
+        multicastLock = wifi.createMulticastLock("BlockBridge:lan").apply { setReferenceCounted(false); acquire() }
     }
 
     /** Checks the server now instead of waiting for the next poll. */
@@ -160,8 +179,13 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
         while (scope.isActive) {
             try {
                 discovery.start()
+                // Stopped while binding: let go of the port, or the next engine can't have it.
+                if (stopped) {
+                    discovery.stop()
+                    return
+                }
                 // Clear only our own port error; a WebRTC load error must stay visible.
-                BridgeRuntime.state.update { s -> s.copy(bridgeError = s.bridgeError?.takeUnless { it.contains("7551") }) }
+                updateState { s -> s.copy(bridgeError = s.bridgeError?.takeUnless { it.contains("7551") }) }
                 return
             } catch (e: BindException) {
                 setBridgeError("UDP port 7551 is in use by another app on this phone. Close Minecraft or Bedrock Together and it will retry.", warned)
@@ -179,7 +203,7 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
         if (granted == previous) return granted
         if (granted) {
             if (previous == false) BridgeLog.i(tag, "Local network access granted")
-            BridgeRuntime.state.update { s -> s.copy(bridgeError = s.bridgeError?.takeUnless { it == LocalNetwork.MISSING_MESSAGE }) }
+            updateState { s -> s.copy(bridgeError = s.bridgeError?.takeUnless { it == LocalNetwork.MISSING_MESSAGE }) }
         } else {
             setBridgeError(LocalNetwork.MISSING_MESSAGE, quiet = false)
         }
@@ -188,7 +212,7 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
 
     private fun setBridgeError(message: String, quiet: Boolean) {
         if (!quiet) BridgeLog.e(tag, message)
-        BridgeRuntime.state.update { it.copy(bridgeError = message) }
+        updateState { it.copy(bridgeError = message) }
     }
 
     private suspend fun statusLoop() {
@@ -207,13 +231,13 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
                 discovery.setServerData(card(result.status))
                 if (previous.online != true) BridgeLog.i(tag, "Server online: ${stripFormatting(result.status.name)} ${result.status.version}, ${result.status.players}/${result.status.maxPlayers} players, ${result.latencyMs} ms (${result.scheme})")
                 BridgeLog.d(tag) { "Status ${result.status} in ${result.latencyMs} ms" }
-                BridgeRuntime.state.update { it.copy(server = ServerView(false, true, result.status, result.latencyMs, null, now)) }
+                updateState { it.copy(server = ServerView(false, true, result.status, result.latencyMs, null, now)) }
             }
             is ProbeResult.Offline -> {
                 if (previous.error != result.reason) BridgeLog.w(tag, "Server check failed: ${result.reason}")
                 // Keep advertising with the last known card: the console can still be handed off
                 // once the server is back, and the user sees the problem on screen.
-                BridgeRuntime.state.update { it.copy(server = ServerView(false, false, previous.status, null, result.reason, now)) }
+                updateState { it.copy(server = ServerView(false, false, previous.status, null, result.reason, now)) }
             }
         }
         return result is ProbeResult.Online
@@ -237,7 +261,7 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
 
     private fun publishSessions(finished: ConsoleSession?) {
         val live = liveSessions.values.sortedBy { it.startedAt }.map { it.view() }
-        BridgeRuntime.state.update { s ->
+        updateState { s ->
             val recent = if (finished != null) (listOf(finished.view()) + s.recent).take(10) else s.recent
             val handed = s.handedOff + if (finished?.stage == ConsoleSession.Stage.TRANSFERRED) 1 else 0
             s.copy(consoles = live, recent = recent, handedOff = handed)
@@ -251,7 +275,7 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
         seen.entries.removeIf { it.value < cutoff }
         val looking = seen.keys.sorted()
         if (looking != BridgeRuntime.state.value.consolesLooking) {
-            BridgeRuntime.state.update { it.copy(consolesLooking = looking) }
+            updateState { it.copy(consolesLooking = looking) }
         }
     }
 
@@ -267,6 +291,6 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
             ?.firstOrNull { it is Inet4Address && !it.isLoopbackAddress }
             ?.hostAddress
         val view = NetworkView(onWifi, ip)
-        if (view != BridgeRuntime.state.value.network) BridgeRuntime.state.update { it.copy(network = view) }
+        if (view != BridgeRuntime.state.value.network) updateState { it.copy(network = view) }
     }
 }

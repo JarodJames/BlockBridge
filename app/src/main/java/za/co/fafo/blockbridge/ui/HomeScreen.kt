@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,13 +43,11 @@ import za.co.fafo.blockbridge.data.Preset
 import za.co.fafo.blockbridge.protocol.stripFormatting
 
 @Composable
-fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Unit, onAllowBattery: () -> Unit) {
+fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Unit) {
     val bridge by vm.bridge.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val presets by vm.presets.collectAsStateWithLifecycle()
     val homeStatus by vm.homeStatus.collectAsStateWithLifecycle()
-    val battery by vm.batteryUnrestricted.collectAsStateWithLifecycle()
-    val context = LocalContext.current
 
     val home = presets.firstOrNull { it.id == settings.homeId } ?: presets.firstOrNull()
     val shown = if (bridge.running) bridge.preset ?: home else home
@@ -99,14 +96,14 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
                     Text("${shown.host}:${shown.port}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(4.dp))
                     ServerStatusBlock(server, onRefresh = {
-                        if (bridge.running) vm.refreshRunning(context) else vm.refreshHomeProbe()
+                        if (bridge.running) vm.refreshRunning() else vm.refreshHomeProbe()
                     })
                 }
             }
 
             if (bridge.running) {
                 OutlinedButton(
-                    onClick = { vm.disconnect(context) },
+                    onClick = { vm.disconnect() },
                     modifier = Modifier.fillMaxWidth().height(72.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text("Disconnect", style = MaterialTheme.typography.titleLarge) }
@@ -121,17 +118,8 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
         if (bridge.running && !bridge.network.onWifi) {
             Notice("This phone is not on Wi-Fi. The console must be on the same network as the phone (the same Wi-Fi, or this phone's hotspot).", error = false)
         }
-        if (!battery) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Background running is restricted", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "This phone may freeze the bridge while the screen is off. Allow Block Bridge to ignore battery optimisation.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    TextButton(onClick = onAllowBattery) { Text("Allow") }
-                }
-            }
+        if (bridge.running && bridge.consoles.isEmpty() && bridge.recent.firstOrNull()?.stage == ConsoleSession.Stage.TRANSFERRED) {
+            Notice("Sent to the server. You can close Block Bridge now, or keep it open if another console is joining.", error = false)
         }
 
         if (bridge.running) ConsolesCard(bridge.consoles, bridge.recent, bridge.consolesLooking, bridge.handedOff, bridge.network.ipv4)
@@ -142,7 +130,7 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
                 Text("1. Connect it to the same Wi-Fi as this phone.", style = MaterialTheme.typography.bodyMedium)
                 Text("2. Minecraft → Play → Worlds → ${shown?.name ?: "your server"}.", style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "3. The game loads briefly, then moves to the real server by itself. After that you can lock this phone; gameplay does not go through it.",
+                    "3. Keep Block Bridge open until the console has joined. The game loads briefly, then moves to the real server by itself. After that you can close the app; gameplay does not go through this phone.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
