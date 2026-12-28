@@ -73,6 +73,7 @@ The console loads briefly, then moves straight to your real server, signed in wi
 
 WHAT YOU NEED
 • A Bedrock server that accepts NetherNet (WebRTC) connections, for example Geyser with "transport: nethernet". Older RakNet-only servers will not work.
+• For consoles on Minecraft 1.26.70 or newer, the server must use HTTPS with a trusted certificate.
 • The phone and the console on the same Wi-Fi network (guest networks and "client isolation" block it). The console can also join the phone's hotspot.
 
 FEATURES

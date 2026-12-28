@@ -8,6 +8,9 @@ work.
 Tested on 15 Nov 2026: a PS5 on 26.63 (with PS Plus) and a PS4 without PS Plus both found the
 world, joined it and were handed off to the Geyser server. PS Plus isn't needed.
 
+**Consoles on Bedrock 1.26.70 or newer can only join servers that use HTTPS** with a trusted
+certificate. See [HTTPS](#4-https-required-for-consoles-on-12670-and-newer).
+
 No ads, analytics or trackers. The app talks only to the consoles on your Wi-Fi and to the
 server you choose: it reads the server's public status from `/v1/join`.
 
@@ -16,7 +19,7 @@ server you choose: it reads the server's public status from `/v1/join`.
 ```
 PS5 ──LAN discovery + signaling (UDP 7551)──▶ phone      (a tiny LAN host, about 3 s per join)
 phone ──Bedrock "Transfer" to minecraft.fa-fo.co.za:19132──▶ PS5
-PS5 ──HTTP signaling (TCP 19132) + WebRTC (UDP 19132), with its own Xbox identity──▶ Geyser
+PS5 ──HTTPS signaling (TCP 19132) + WebRTC (UDP 19132), with its own Xbox identity──▶ Geyser
 ```
 
 1. The phone answers the console's LAN discovery with a world card named after the preset.
@@ -49,8 +52,8 @@ identity on LAN joins and Geyser requires one.
      account's Xbox privacy settings ("join multiplayer games" and "cross-network play") and, for
      a PlayStation child account, Family Management. PS Plus isn't needed to see or join the world.
 5. Keep Block Bridge open until it says the console was sent to the server. Then you can close it.
-6. The first join over plain HTTP shows a one-time "trust this server" prompt on the console;
-   accept it. Setting up HTTPS removes the prompt (see below).
+6. Consoles on 1.26.70 or newer need the server to use HTTPS (see below). Older versions can also
+   join over plain HTTP, with a one-time "trust this server" prompt on the first join; accept it.
 
 The bridge runs only while Block Bridge is on screen, and it keeps the screen on meanwhile. Leaving
 the app or locking the phone stops it, which cancels a join that is still in progress. Coming back
@@ -138,7 +141,7 @@ UDP 7551 (LAN discovery) stays inside the console's Wi-Fi and never needs forwar
 
 ### 1. Geyser Standalone (`config.yml`)
 
-Use a Geyser build from **1273 or newer** (needed for 26.60 clients). The relevant parts:
+Use a current Geyser build that supports your players' Bedrock version (1273 was the first for 26.60). The relevant parts:
 
 ```yaml
 bedrock:
@@ -156,7 +159,7 @@ bedrock:
     stun-discovery: true
     builtin:
       https:
-        certificate: ""     # optional, see "HTTPS" below
+        certificate: ""     # needed for consoles on 1.26.70+, see "HTTPS" below
         private-key: ""
         password: ""
 
@@ -219,20 +222,31 @@ WebRTC, but Geyser then sees every player as OPNsense, and Geyser's PROXY-protoc
 doesn't do. If you must keep UDP on nginx anyway: `listen 19132 udp;`, `proxy_timeout 10m;`, leave
 `proxy_responses` unset (unlimited), and set `prefer-signaling-proxy-address: true` in Geyser.
 
-### 4. HTTPS (optional, recommended)
+### 4. HTTPS (required for consoles on 1.26.70 and newer)
+
+Since 1.26.70, consoles refuse plain-HTTP signaling
+([Geyser #6973](https://github.com/GeyserMC/Geyser/issues/6973)). The hand-off from the phone still
+works, but the console then can't reach the server and Geyser logs nothing. Players must use a host
+name, not an IP address, because the certificate is issued for the name. Geyser's
+[HTTPS guide](https://geysermc.org/wiki/geyser/nethernet-https) covers getting a certificate and
+using a reverse proxy.
 
 With a trusted certificate for `minecraft.fa-fo.co.za` (Let's Encrypt via OPNsense's ACME plugin
 or win-acme on the PC), set `bedrock.signaling.builtin.https.certificate` (PEM full chain) and
 `private-key`. Consoles then skip the "trust this server" prompt, and the first probe
 (`https://host:19132`) succeeds immediately. With HTTPS configured, Geyser rejects plain HTTP.
+After each renewal, restart Geyser or run `geyser reload`, or players get the expired certificate.
 
 ### 5. Check it from outside
 
 From a phone on mobile data, or any machine outside your network:
 
 ```bash
-curl -v http://minecraft.fa-fo.co.za:19132/v1/join
+curl -v https://minecraft.fa-fo.co.za:19132/v1/join
 ```
+
+Use `http://` instead if you haven't set up HTTPS. A certificate error here means consoles on
+1.26.70 or newer can't join.
 
 You should get JSON such as `{"name":"…","protocol":2225,"version":"1.26.60",…}`. Block Bridge
 shows the same check on its Home screen.
@@ -264,7 +278,7 @@ Turn on debug logging first, connect, and keep the Home tab open.
    - Expected log sequence: `Join request: … identity=none` → `Answering with N candidate(s)` →
      `Console reached the phone (ICE connected)` → `Console speaks protocol …` → stages
      `login`, `resource packs`, `start game`, `spawn`, `transfer` → `sent to minecraft.fa-fo.co.za:19132`.
-   - The PS5 then reconnects to Geyser (accept the trust prompt the first time) and the Geyser
+   - The PS5 then reconnects to Geyser (over plain HTTP, accept the trust prompt the first time) and the Geyser
      console shows the player joining.
    - Note which line the log stops at if it fails. Stopping before "ICE connected" points at the
      LAN or the answer; stopping after "start game" points at the recorded templates; a failure
@@ -284,6 +298,7 @@ Turn on debug logging first, connect, and keep the Home tab open.
 | Join times out before "ICE connected" | Wi-Fi blocks device-to-device UDP | Try the phone's hotspot; try Trickle/Both or Resend |
 | The world disappears from the list, or a join stops partway | Block Bridge was closed, or the phone was locked | Open the app and keep it on screen until the console has joined |
 | Console loads, then "Unable to connect to world" after the transfer | Server ports, 443/80 dropped, or Geyser config | Run the `curl` check from outside; see router setup |
+| Consoles on 1.26.70 or newer fail after the transfer (`InitialConnection-115`), but PC and mobile can join | The server uses plain HTTP, or its certificate isn't trusted | Set up HTTPS (section 4 above) |
 | Hangs after "start game" | Mojang changed a login packet | Update the templates (below) |
 | "Connection refused on TCP 19132" | TCP not forwarded, or Geyser not running | Port forward TCP and UDP, Windows Firewall rules |
 | "Server answered, but NetherNet signaling is not enabled" | Geyser on RakNet, or an old build | `transport: nethernet`, Geyser 1273+ |
@@ -309,4 +324,11 @@ app/src/main/java/za/co/fafo/blockbridge/
 docs/PROTOCOL_FINDINGS.md   research notes with sources
 ```
 
-Licences of the code and data this builds on: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Licence
+
+Block Bridge is released under the [MIT License](LICENSE). Licences of the code and data it builds
+on: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+PlayStation is a trademark of Sony Interactive Entertainment Inc. Xbox is a trademark of Microsoft
+Corporation. Nintendo Switch is a trademark of Nintendo.
