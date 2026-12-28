@@ -26,7 +26,7 @@ Default language: **English (South Africa) – en-ZA**.
 **Release name** (only you see this):
 
 ```
-1.3.0 (11)
+1.3.1 (12)
 ```
 
 **Release notes** (max 500 characters):
@@ -36,6 +36,7 @@ Default language: **English (South Africa) – en-ZA**.
 • Connects by itself when you open the app, and stops when you leave it.
 • Nothing runs in the background any more: no notification and no battery settings to change.
 • Tells you when a console has been sent to the server, so you know you can close the app.
+• Adds a link to the privacy policy on the Home screen.
 No ads, no accounts, no tracking.
 </en-ZA>
 ```
@@ -97,7 +98,7 @@ Not an official Minecraft product. Not approved by or associated with Mojang or 
 | --- | --- | --- |
 | App icon | 512 × 512 PNG, 32-bit, max 1 MB | `play-store/icon-512.png` |
 | Feature graphic | 1024 × 500, JPEG or 24-bit PNG | `play-store/feature-graphic.png` |
-| Phone screenshots | 2–8, 16:9 or 9:16, 320–3840 px on each side, JPEG or 24-bit PNG | `play-store/screenshots/1-home.png` … `4-servers.png` (1080 × 1920), in that order |
+| Phone screenshots | 2–8, 16:9 or 9:16, 320–3840 px on each side, JPEG or 24-bit PNG | `play-store/screenshots/1-home.png` … `5-dark.png` (1080 × 1920), in that order |
 
 Don't use Minecraft gameplay, console logos or controller-button symbols as the main artwork.
 
