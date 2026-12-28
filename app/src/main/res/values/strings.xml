@@ -3,4 +3,7 @@
     <string name="app_name">Block Bridge</string>
     <string name="shortcut_connect_short">Connect home</string>
     <string name="shortcut_connect_long">Connect home server</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <!-- The policy's public address. Keep it the same as the one in Play Console. -->
+    <string name="privacy_policy_url" translatable="false">https://blockbridgeprivacy.fa-fo.co.za/</string>
 </resources>

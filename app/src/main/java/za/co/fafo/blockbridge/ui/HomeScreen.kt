@@ -1,5 +1,6 @@
 package za.co.fafo.blockbridge.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -33,9 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import za.co.fafo.blockbridge.R
 import za.co.fafo.blockbridge.bridge.ConsoleSession
 import za.co.fafo.blockbridge.bridge.ConsoleView
 import za.co.fafo.blockbridge.bridge.ServerView
@@ -135,9 +140,29 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
                 )
             }
         }
+
+        PrivacyPolicyLink(Modifier.align(Alignment.CenterHorizontally))
     }
 
     if (adding) ServerDialog(onDismiss = { adding = false }, onSave = { n, h, p -> vm.addPreset(n, h, p); adding = false })
+}
+
+/** Google Play requires the policy to be reachable from inside the app. */
+@Composable
+private fun PrivacyPolicyLink(modifier: Modifier) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val url = stringResource(R.string.privacy_policy_url)
+    TextButton(
+        onClick = {
+            try {
+                uriHandler.openUri(url)
+            } catch (_: Exception) { // no browser on the phone
+                Toast.makeText(context, url, Toast.LENGTH_LONG).show()
+            }
+        },
+        modifier = modifier,
+    ) { Text(stringResource(R.string.privacy_policy)) }
 }
 
 @Composable

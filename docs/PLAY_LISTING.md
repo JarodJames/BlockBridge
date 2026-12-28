@@ -108,7 +108,7 @@ Don't use Minecraft gameplay, console logos or controller-button symbols as the 
 | --- | --- |
 | App category | Tools |
 | Tags (up to 5) | `[FILL IN: pick from Play's list, e.g. "Tools", "Network"]` |
-| Email address (public) | `[FILL IN: support email]` |
+| Email address (public) | `block_bridge_support@fa-fo.co.za` |
 | Phone number | Leave empty |
 | Website | `[FILL IN: optional, e.g. https://fa-fo.co.za]` |
 
@@ -118,10 +118,12 @@ Don't use Minecraft gameplay, console logos or controller-button symbols as the 
 
 ### Privacy policy
 
-URL: `[FILL IN: public URL of the privacy policy]`
+URL: `https://blockbridgeprivacy.fa-fo.co.za/`
 
-The text is in [PRIVACY_POLICY.md](PRIVACY_POLICY.md). The GitHub repo is private, so publish it
-somewhere public: a page on your own website, or a free Google Sites page.
+The page is [block-bridge-privacy-policy.html](../play-store/block-bridge-privacy-policy.html). It is
+published on your own website, so upload it again after every change. It must open for anyone, without a login or
+regional blocking. Put the same URL in `privacy_policy_url` in `app/src/main/res/values/strings.xml`,
+which the **Privacy policy** link on the Home screen opens.
 
 ### Ads
 
@@ -154,7 +156,8 @@ Expected result: rated for everyone (e.g. IARC 3+ / PEGI 3).
 | Could the app unintentionally appeal to children? | No. Plain utility design, no cartoon characters or child-oriented artwork |
 
 Choosing 13+ keeps the app out of the Families programme. If you want under-13s, the app would
-still qualify (no ads, no data collection), but Play reviews it under stricter rules.
+have to meet Google's Families policy, which Play reviews under stricter rules. The privacy policy says
+the app is for people aged 13 and over, so update its Children section if you ever change these ages.
 
 ### Data safety
 
@@ -163,9 +166,9 @@ still qualify (no ads, no data collection), but Play reviews it under stricter r
 | Does your app collect or share any of the required user data types? | **No** |
 | Account deletion | Not applicable: the app has no accounts |
 
-Why "No" is accurate: the app sends no data to you or to any third party. Server addresses and
-settings stay on the phone (backups are off). The status check and the console hand-off go to
-servers the user adds themselves. The debug log only leaves the phone when the user shares it
+Why "No" is accurate: the app sends no user data to you, and has no analytics, ads or crash-reporting
+libraries. Server addresses and settings stay on the phone (backups are off). The status check goes only
+to servers the user adds themselves; like any connection, it shows them the phone's IP address. The debug log only leaves the phone when the user shares it
 through Android's share sheet, which Play doesn't count as collection.
 
 ### Government apps, financial features, health, news
@@ -197,7 +200,10 @@ outside this PC.
 ## Before you press "Send for review"
 
 - [ ] Installed this exact version on a phone and a console joined
-- [ ] Privacy policy published and its URL pasted in
+- [ ] Latest privacy policy uploaded, and its URL pasted into Play Console
+- [ ] GitHub repo made public with a licence (the privacy policy links to it as open source)
+- [ ] `privacy_policy_url` in `strings.xml` matches that URL, and the link
+      on the Home screen opens it
 - [ ] Icon, feature graphic and at least 2 screenshots uploaded
 - [ ] Every section on the App content page shows a green tick
 - [ ] Closed test running with 12+ testers for 14 days (personal accounts)
