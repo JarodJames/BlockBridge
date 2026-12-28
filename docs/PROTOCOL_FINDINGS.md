@@ -104,6 +104,8 @@ agree with each other.
   wins. **If nothing answers in about 6 s the join fails**, because 26.60 has no RakNet fallback.
   A port that silently drops packets stalls the whole sequence.
 - Plain HTTP causes a one-time "trust on first use" prompt. HTTPS with a trusted certificate does not.
+  **Update, Dec 2026:** from 1.26.70, consoles refuse plain HTTP, so HTTPS is required
+  ([Geyser #6973](https://github.com/GeyserMC/Geyser/issues/6973)).
 
 ## 4. Bedrock Together
 
