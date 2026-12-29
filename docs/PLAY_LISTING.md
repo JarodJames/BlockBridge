@@ -56,39 +56,46 @@ for 14 days in a row before you can apply for production. Tester list:
 **Short description** (max 80):
 
 ```
-Lets consoles join your Bedrock server through your phone on the same Wi-Fi
+Join your own Bedrock server from PlayStation, Xbox or Switch over Wi-Fi
 ```
 
 **Full description** (max 4000):
 
 ```
-Consoles have no "Add Server" button in Minecraft Bedrock. Block Bridge fixes that: it makes your server show up as a LAN world in Play → Worlds on PlayStation, Xbox and Nintendo Switch, as long as the console and this phone are on the same Wi-Fi.
+Play on your own Minecraft Bedrock server from a console. Consoles have no "Add Server" button, so Block Bridge makes your server show up as a LAN world in Play → Worlds on PlayStation, Xbox and Nintendo Switch. All you need is your phone and console on the same Wi-Fi.
 
 HOW IT WORKS
 1. Add your server's address and port in the app.
 2. Tap Connect. After the first time, the app connects by itself when you open it.
-3. On the console, open Play → Worlds and pick your server.
-4. Keep the app open until the console has joined. Then you can close it.
+3. On the console, open Minecraft, go to Play → Worlds and pick your server.
+4. Keep the app open until it says the console was sent to the server. Then you can close it.
 
-The console loads briefly, then moves straight to your real server, signed in with its own account. Gameplay never goes through the phone, so once you're in you can lock it or use other apps. Open the app again when someone else wants to join.
+The console loads twice: once to reach your phone, then again as it moves to your real server, signed in with its own account. Gameplay never goes through your phone, so locking it or using other apps won't interrupt a game. Open Block Bridge again whenever someone else wants to join.
 
 WHAT YOU NEED
 • A Bedrock server that accepts NetherNet (WebRTC) connections, for example Geyser with "transport: nethernet". Older RakNet-only servers will not work.
+<<<<<<< Updated upstream
 • For consoles on Minecraft 1.26.70 or newer, the server must use HTTPS with a trusted certificate.
 • The phone and the console on the same Wi-Fi network (guest networks and "client isolation" block it). The console can also join the phone's hotspot.
+=======
+• Your phone and console on the same Wi-Fi network. Guest networks and "client isolation" block the connection. The console can also join your phone's hotspot.
+• A console account that is allowed to play multiplayer.
+>>>>>>> Stashed changes
 
 FEATURES
 • Save several servers and choose a home server
-• Server status: online or offline, version, player count and latency
+• See whether a server is online, plus its version, player count and latency
 • See which consoles are looking for games and which have joined
+• Connect to your home server from a launcher shortcut
+• Share a debug log if a console won't connect
 • Nothing runs in the background
-• Launcher shortcut: Connect home server
-• Debug log you can share if a console won't connect
 
 PRIVACY
 No ads, no accounts, no analytics and no trackers. Block Bridge talks only to consoles on your Wi-Fi and to the servers you add.
 
-Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. PlayStation is a trademark of Sony Interactive Entertainment Inc. Xbox is a trademark of Microsoft Corporation. Nintendo Switch is a trademark of Nintendo.
+Block Bridge does not include or host a server. You need the address of one you run or are allowed to join.
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. PlayStation is a trademark of Sony Interactive Entertainment Inc. Xbox is a trademark of Microsoft Corporation. Nintendo Switch is a trademark of Nintendo.
 ```
 
 **Graphics** (the icon and feature graphic are in `play-store/`; regenerate them with
