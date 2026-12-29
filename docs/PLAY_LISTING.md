@@ -74,13 +74,9 @@ The console loads twice: once to reach your phone, then again as it moves to you
 
 WHAT YOU NEED
 • A Bedrock server that accepts NetherNet (WebRTC) connections, for example Geyser with "transport: nethernet". Older RakNet-only servers will not work.
-<<<<<<< Updated upstream
 • For consoles on Minecraft 1.26.70 or newer, the server must use HTTPS with a trusted certificate.
-• The phone and the console on the same Wi-Fi network (guest networks and "client isolation" block it). The console can also join the phone's hotspot.
-=======
 • Your phone and console on the same Wi-Fi network. Guest networks and "client isolation" block the connection. The console can also join your phone's hotspot.
 • A console account that is allowed to play multiplayer.
->>>>>>> Stashed changes
 
 FEATURES
 • Save several servers and choose a home server
