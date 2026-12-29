@@ -307,7 +307,7 @@ Turn on debug logging first, connect, and keep the Home tab open.
 
 The only version-dependent part is the handful of server packets replayed before the Transfer,
 recorded from 26.60 (protocol 2225) in
-[`protocol/Templates.kt`](app/src/main/java/za/co/fafo/blockbridge/protocol/Templates.kt). If a
+[`protocol/Templates.kt`](app/src/main/java/za/co/dumbdumbdatacenter/blockbridge/protocol/Templates.kt). If a
 future update makes joins hang after "start game", take the new recordings from
 [NetherNetProxy](https://github.com/FlowLabsWorks/NetherNetProxy) (`tools/protocolwatch/templates.json`;
 its protocol watch flags changes) or re-record them as its `docs/UPDATING.md` describes, then
@@ -316,7 +316,7 @@ paste the hex into `Templates.kt`.
 ## Project layout
 
 ```
-app/src/main/java/za/co/fafo/blockbridge/
+app/src/main/java/za/co/dumbdumbdatacenter/blockbridge/
   protocol/   discovery codec, ServerData, signals, SDP, Bedrock batches and hand-off (pure Kotlin, unit-tested)
   bridge/     UDP 7551 server, WebRTC console sessions (libwebrtc), engine, log
   data/       saved servers and settings

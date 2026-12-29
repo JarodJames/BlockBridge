@@ -7,8 +7,8 @@
         android:shortcutShortLabel="@string/shortcut_connect_short"
         android:shortcutLongLabel="@string/shortcut_connect_long">
         <intent
-            android:action="za.co.fafo.blockbridge.action.CONNECT_HOME"
-            android:targetPackage="za.co.fafo.blockbridge"
-            android:targetClass="za.co.fafo.blockbridge.ui.MainActivity" />
+            android:action="za.co.dumbdumbdatacenter.blockbridge.action.CONNECT_HOME"
+            android:targetPackage="za.co.dumbdumbdatacenter.blockbridge"
+            android:targetClass="za.co.dumbdumbdatacenter.blockbridge.ui.MainActivity" />
     </shortcut>
 </shortcuts>

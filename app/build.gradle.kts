@@ -18,11 +18,11 @@ val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 val buildingBundle = gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("bundle") }
 
 android {
-    namespace = "za.co.fafo.blockbridge"
+    namespace = "za.co.dumbdumbdatacenter.blockbridge"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "za.co.fafo.blockbridge"
+        applicationId = "za.co.dumbdumbdatacenter.blockbridge"
         minSdk = 26
         targetSdk = 37
         versionCode = 12
