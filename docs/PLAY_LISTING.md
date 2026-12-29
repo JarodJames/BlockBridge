@@ -12,7 +12,7 @@ Default language: **English (South Africa) – en-ZA**.
 | Field | Value |
 | --- | --- |
 | App name | Block Bridge |
-| Package name | `za.co.fafo.blockbridge` (can never be changed) |
+| Package name | `za.co.dumbdumbdatacenter.blockbridge` (can never be changed) |
 | Default language | English – en-ZA |
 | App or game | App |
 | Free or paid | Free |

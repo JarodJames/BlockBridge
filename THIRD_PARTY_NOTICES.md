@@ -2,7 +2,7 @@
 
 ## NetherNetProxy (MIT)
 
-`app/src/main/java/za/co/fafo/blockbridge/protocol/Templates.kt` contains server packet payloads
+`app/src/main/java/za/co/dumbdumbdatacenter/blockbridge/protocol/Templates.kt` contains server packet payloads
 recorded by NetherNetProxy, and `HandoffHandshake` in `protocol/Bedrock.kt` follows its
 `serveTransfer` sequence. Source: https://github.com/FlowLabsWorks/NetherNetProxy
 
