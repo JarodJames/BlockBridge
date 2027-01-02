@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join Minecraft Bedrock Servers on PS5 &amp; Xbox – Block Bridge</title>
+<meta name="description" content="Free Android app that puts your Minecraft Bedrock server in the Worlds list on PS5, PS4 and Xbox. No ads, no PC, no DNS changes and no PlayStation Plus needed.">
+<link rel="canonical" href="https://blockbridge.fa-fo.co.za/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="color-scheme" content="light dark">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Block Bridge">
+<meta property="og:url" content="https://blockbridge.fa-fo.co.za/">
+<meta property="og:title" content="Join Minecraft Bedrock servers from your console">
+<meta property="og:description" content="Block Bridge is a free, ad-free Android app that puts your Bedrock server in the Worlds list on your console.">
+<meta property="og:image" content="https://blockbridge.fa-fo.co.za/img/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Block Bridge: join Minecraft Bedrock servers from your console">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="stylesheet" href="theme.css">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://blockbridge.fa-fo.co.za/#website",
+      "url": "https://blockbridge.fa-fo.co.za/",
+      "name": "Block Bridge",
+      "alternateName": "Block Bridge for Minecraft",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://blockbridge.fa-fo.co.za/#app",
+      "name": "Block Bridge",
+      "alternateName": "Block Bridge for Minecraft",
+      "description": "Android app that makes a Minecraft Bedrock server show up as a LAN world on consoles on the same Wi-Fi, so they can join it.",
+      "url": "https://blockbridge.fa-fo.co.za/",
+      "image": "https://blockbridge.fa-fo.co.za/img/icon-512.png",
+      "screenshot": "https://blockbridge.fa-fo.co.za/img/app-light.webp",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Android 8.0 or later",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "downloadUrl": "https://play.google.com/store/apps/details?id=za.co.dumbdumbdatacenter.blockbridge",
+      "license": "https://github.com/JarodJames/BlockBridge/blob/main/LICENSE",
+      "sameAs": [
+        "https://play.google.com/store/apps/details?id=za.co.dumbdumbdatacenter.blockbridge",
+        "https://github.com/JarodJames/BlockBridge"
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  /* Colours are in theme.css. Use its names here, never colour codes. */
+  * { box-sizing: border-box; min-width: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 1.0625rem/1.6 system-ui, Roboto, "Segoe UI", sans-serif; overflow-x: clip; }
+  img, svg { display: block; max-width: 100%; }
+  img { height: auto; }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2, h3 { line-height: 1.1; letter-spacing: -.015em; text-wrap: balance; }
+  h2 { font-size: clamp(1.75rem, 3.6vw, 2.5rem); font-weight: 700; }
+  h3 { font-size: 1.25rem; font-weight: 700; }
+  a { color: var(--link); text-underline-offset: .18em; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+  .wrap { width: min(1160px, 100% - 2.5rem); margin-inline: auto; }
+  section { padding-block: clamp(3rem, 7vw, 5.5rem); }
+  .lead { margin-top: 1rem; max-width: 42rem; color: var(--text-soft); font-size: 1.125rem; }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 1rem; top: 1rem; z-index: 2; padding: .5rem 1rem; background: var(--page); color: var(--link); }
+
+  /* Hero. Its bottom edge is the bridge from the app icon, in the colour of the page below it. */
+  .hero { background: var(--brand); color: var(--on-brand); overflow: hidden; }
+  .hero a { color: var(--on-brand); }
+  .logo-bridge { fill: var(--on-brand); }
+  .logo-block { fill: var(--highlight); }
+  .top { display: flex; align-items: center; gap: 1.75rem; padding-block: 1.25rem; }
+  .brand { display: flex; align-items: center; gap: .6rem; margin-right: auto; font-weight: 700; font-size: 1.1875rem; text-decoration: none; }
+  .brand svg { width: 2.25rem; height: 2.25rem; }
+  .top nav { display: flex; gap: 1.75rem; }
+  .top nav a { padding-block: .6rem; text-decoration: none; }
+  .top nav a:hover { text-decoration: underline; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2.5rem; align-items: end; padding-top: clamp(1rem, 3vw, 2.5rem); }
+  .pitch { align-self: center; padding-bottom: 3rem; }
+  h1 { font-size: clamp(2.25rem, 4.9vw, 3.625rem); font-weight: 700; line-height: 1.06; letter-spacing: -.02em; }
+  .pitch > p { margin-top: 1.25rem; max-width: 34rem; font-size: 1.1875rem; line-height: 1.5; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.75rem; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .75rem; min-height: 3.5rem; padding: .6rem 1.4rem; border: 2px solid var(--on-brand); border-radius: .75rem; font-weight: 650; text-decoration: none; }
+  .btn:hover { background: var(--brand-dark); }
+  .btn img { flex: none; height: 24px; width: auto; }
+  /* Google's badge has its required clear space built in. The margin lines its visible edge up with the text. */
+  .badge { flex: none; margin: -13.6px; }
+  .badge:focus-visible { outline-offset: -8px; }
+  .pitch > .fine { margin-top: 1rem; font-size: .9688rem; color: var(--on-brand-soft); }
+
+  .scene { position: relative; display: flex; justify-content: flex-end; align-items: flex-end; padding-left: 18%; }
+  .phone { position: absolute; left: 0; bottom: 0; width: 36%; padding: 1.4%; background: var(--device); border-radius: 1.5rem; box-shadow: 10px 0 0 var(--shadow); }
+  .phone img { border-radius: 1.1rem; }
+  .scene .tv { width: 100%; }
+  .tv-screen { padding: 7% 7% 8%; background: var(--screen); border: .6rem solid var(--device); border-radius: .9rem; color: var(--screen-text); font-size: .9375rem; line-height: 1.35; }
+  .scene .tv-screen { padding-left: 27%; }
+  .tv-screen b { display: block; margin-bottom: .7rem; font-size: 1.1875rem; }
+  .tv-screen span { display: block; margin-top: .5rem; padding: .6rem .8rem; background: var(--screen-row); border-radius: .4rem; color: var(--screen-text-soft); }
+  .tv-screen span.pick { background: var(--highlight); color: var(--on-highlight); font-weight: 700; }
+  .tv-screen small { display: block; font-size: .8125rem; font-weight: 400; }
+  .tv-foot { width: 38%; height: 2.6rem; margin-inline: auto; background: var(--device); clip-path: polygon(34% 0, 66% 0, 66% 62%, 100% 78%, 100% 100%, 0 100%, 0 78%, 34% 62%); }
+  .scene .tv-foot { transform: translateX(24%); }
+  .deck { width: 100%; height: 92px; max-width: none; color: var(--page); }
+
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; margin: 2.5rem 0 0; padding: 0; list-style: none; }
+  .steps li { display: flex; flex-direction: column; }
+  .shot { display: grid; align-items: center; aspect-ratio: 27 / 25; margin-bottom: 1.25rem; overflow: hidden; background: var(--panel); border-radius: 1rem; }
+  .shot img { width: 100%; height: 100%; object-fit: cover; }
+  .shot.room { background: var(--brand); }
+  .shot .tv { width: 84%; margin-inline: auto; }
+  .steps p { margin-top: .5rem; color: var(--text-soft); }
+  .after { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+  .after p { margin-top: .5rem; color: var(--text-soft); }
+
+  .none { background: var(--brand-dark); color: var(--on-brand); }
+  .none ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; margin: 2.25rem 0 0; padding: 0; list-style: none; }
+  .none strong { display: block; margin-bottom: .5rem; font-size: clamp(1.375rem, 2.4vw, 1.75rem); line-height: 1.1; color: var(--highlight); }
+
+  .fit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(2rem, 5vw, 4rem); margin-top: 2.5rem; }
+  table { width: 100%; margin-top: 1rem; border-collapse: collapse; }
+  th, td { padding: .85rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { padding-right: 1rem; font-weight: 650; }
+  td { color: var(--text-soft); }
+  td.yes { color: var(--link); font-weight: 650; }
+  .need { margin: 1rem 0 0; padding: 0; list-style: none; }
+  .need li { padding: .85rem 0; border-bottom: 1px solid var(--line); color: var(--text-soft); }
+  .need strong { display: block; color: var(--text); font-weight: 650; }
+  .fit p { margin-top: 1.25rem; }
+  code { padding: .1em .35em; background: var(--panel); border-radius: .3em; font-size: .92em; overflow-wrap: anywhere; }
+
+  .faq { background: var(--panel); }
+  .faq .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2rem clamp(2rem, 5vw, 4rem); }
+  .faq code { background: var(--page); }
+  details { border-bottom: 1px solid var(--line); }
+  details:first-child { border-top: 1px solid var(--line); }
+  summary { display: flex; justify-content: space-between; gap: 1rem; padding-block: 1.1rem; cursor: pointer; font-weight: 650; font-size: 1.125rem; line-height: 1.35; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary h3 { font: inherit; letter-spacing: 0; }
+  summary::after { content: "+"; flex: none; color: var(--link); font-size: 1.5rem; line-height: 1; }
+  details[open] summary::after { content: "–"; }
+  details p { max-width: 42rem; padding-bottom: 1.1rem; }
+
+  .close { background: var(--brand); color: var(--on-brand); }
+  .close .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 2rem; }
+  .close p { margin-top: .6rem; }
+  .close .actions { margin-top: 0; }
+  .close .btn { color: var(--on-brand); }
+
+  footer { padding-block: 2.5rem 3rem; font-size: .9375rem; color: var(--text-soft); }
+  footer ul { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
+  footer li a { display: inline-block; padding-block: .5rem; }
+  footer p { max-width: 60rem; font-size: .875rem; }
+
+  @media (max-width: 900px) {
+    .none ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .faq .wrap { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (min-width: 761px) and (max-width: 1040px) {
+    .shot .tv-screen { font-size: .8125rem; }
+    .shot .tv-screen b { margin-bottom: .3rem; font-size: 1rem; }
+    .shot .tv-screen span { padding: .4rem .6rem; }
+    .shot .tv-screen span:last-child { display: none; }
+    .shot .tv-foot { height: 1.75rem; }
+  }
+  @media (max-width: 760px) {
+    .top nav { display: none; }
+    .hero-grid, .steps, .after, .fit { grid-template-columns: minmax(0, 1fr); }
+    .pitch { padding-bottom: 0; }
+    .scene { width: min(100%, 30rem); margin-inline: auto; }
+    .steps { gap: 2.5rem; }
+    .shot { max-width: 26rem; }
+    .deck { height: 72px; }
+  }
+  @media (max-width: 460px) {
+    .tv-screen { font-size: .8125rem; }
+    .tv-screen b { font-size: 1rem; margin-bottom: .4rem; }
+    .tv-screen span { padding: .45rem .6rem; }
+    .phone { border-radius: 1.1rem; }
+    .phone img { border-radius: .8rem; }
+    .none ul { gap: 1.5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="hero">
+  <header class="wrap top">
+    <a class="brand" href="./">
+      <svg viewBox="26 28 56 48" aria-hidden="true">
+        <path class="logo-bridge" d="M26 44h56v8h-4v24H68V55s-5 9-14 9-14-9-14-9v21H30V52h-4z"/>
+        <path class="logo-block" d="M46 28h16v16H46z"/>
+      </svg>
+      Block Bridge
+    </a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#compatibility">Compatibility</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/JarodJames/BlockBridge">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="wrap hero-grid">
+    <div class="pitch">
+      <h1>Join Minecraft Bedrock servers from your console</h1>
+      <p>Minecraft on consoles has no “Add Server” button. Block Bridge is a free Android app that puts your server in the Worlds list, so you can pick it and play.</p>
+      <div class="actions">
+        <a class="badge" href="https://play.google.com/store/apps/details?id=za.co.dumbdumbdatacenter.blockbridge">
+          <img src="img/google-play-badge.png" width="215" height="83" alt="Get it on Google Play">
+        </a>
+        <a class="btn" href="#compatibility">Check your server</a>
+      </div>
+      <p class="fine">Tested on PS5 and PS4. No ads or accounts. Needs Android 8 or newer.</p>
+    </div>
+
+    <div class="scene">
+      <div class="tv" role="img" aria-label="Illustration of a TV showing the console’s Worlds list, with Family Server at the top">
+        <div class="tv-screen" aria-hidden="true">
+          <b>Worlds</b>
+          <span class="pick">Family Server<small>LAN world, 3 of 20 playing</small></span>
+          <span>My survival world</span>
+          <span>Creative test</span>
+        </div>
+        <div class="tv-foot"></div>
+      </div>
+      <div class="phone">
+        <picture>
+          <source srcset="img/app-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="img/app-light.webp" width="540" height="960" fetchpriority="high" alt="Block Bridge on a phone, bridging to Family Server, which is online with 3 of 20 players">
+        </picture>
+      </div>
+    </div>
+  </div>
+
+  <svg class="deck" aria-hidden="true">
+    <defs>
+      <pattern id="span" width="230" height="92" patternUnits="userSpaceOnUse">
+        <path fill="currentColor" d="M0 0h230v92h-22V20s-34 46-93 46-93-46-93-46v72H0z"/>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#span)"/>
+  </svg>
+</div>
+
+<main id="main">
+  <section id="how">
+    <div class="wrap">
+      <h2>How to join a server on your console</h2>
+      <p class="lead">Put your phone and console on the same Wi-Fi, then:</p>
+      <ol class="steps">
+        <li>
+          <div class="shot"><img src="img/step-add.webp" width="810" height="750" loading="lazy" alt="The Add server screen, with boxes for a name, address and port"></div>
+          <h3>1. Add your server</h3>
+          <p>Type in the server’s address and port. You only do this once.</p>
+        </li>
+        <li>
+          <div class="shot"><img src="img/step-connect.webp" width="810" height="750" loading="lazy" alt="The Home screen showing the server is online, with a large Connect button"></div>
+          <h3>2. Tap Connect</h3>
+          <p>After the first time, the app connects by itself when you open it.</p>
+        </li>
+        <li>
+          <div class="shot room">
+            <div class="tv" role="img" aria-label="Illustration of the console’s Worlds list with Family Server selected">
+              <div class="tv-screen" aria-hidden="true">
+                <b>Worlds</b>
+                <span class="pick">Family Server<small>LAN world, 3 of 20 playing</small></span>
+                <span>My survival world</span>
+              </div>
+              <div class="tv-foot"></div>
+            </div>
+          </div>
+          <h3>3. Pick it on the console</h3>
+          <p>In Minecraft, go to Play, then Worlds, and choose your server.</p>
+        </li>
+      </ol>
+      <div class="after">
+        <div>
+          <h3>It loads twice, and that’s normal</h3>
+          <p>Your console reaches your phone first, then moves to the real server, signed in with its own account.</p>
+        </div>
+        <div>
+          <h3>Then your phone is done</h3>
+          <p>The app tells you when the console has been sent across. Your game never runs through your phone, so close the app and play.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="none">
+    <div class="wrap">
+      <h2>What you don’t need</h2>
+      <ul>
+        <li><strong>No PC</strong>Your phone does the whole job, so there’s nothing to run on a computer.</li>
+        <li><strong>No DNS changes</strong>Your console’s network settings stay as they are.</li>
+        <li><strong>No PlayStation Plus</strong>We joined from a PS4 without a subscription.</li>
+        <li><strong>No ads</strong>No accounts or tracking either, and anyone can read the code.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="compatibility">
+    <div class="wrap">
+      <h2>Will it work for you?</h2>
+      <p class="lead">Check your console and the server before you install. If it isn’t your server, ask the owner about the two server points.</p>
+      <div class="fit">
+        <div>
+          <h3>Your console</h3>
+          <table>
+            <tbody>
+              <tr><th scope="row">PlayStation 5</th><td class="yes">Works, tested</td></tr>
+              <tr><th scope="row">PlayStation 4</th><td class="yes">Works, tested</td></tr>
+              <tr><th scope="row">Xbox</th><td>Should work, but we haven’t tested it yet</td></tr>
+              <tr><th scope="row">Nintendo Switch</th><td>Not tested, and it may not work</td></tr>
+            </tbody>
+          </table>
+          <p>Tried it on an Xbox or a Switch? <a href="https://github.com/JarodJames/BlockBridge/issues">Tell us how it went</a>.</p>
+        </div>
+        <div>
+          <h3>Your server</h3>
+          <ul class="need">
+            <li><strong>It accepts NetherNet connections</strong>For example, a Java server running Geyser with <code>transport: nethernet</code>. Servers that only use the older RakNet connection won’t work.</li>
+            <li><strong>It uses HTTPS, for Minecraft 1.26.70 or newer</strong>Consoles on these versions only join servers with a trusted certificate. Add the server by name, such as <code>play.example.com</code>, not by IP address.</li>
+          </ul>
+          <p>Running the server yourself? Follow the <a href="https://github.com/JarodJames/BlockBridge#server-and-router-setup">server setup guide</a> on GitHub.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq" id="faq">
+    <div class="wrap">
+      <div>
+        <h2>Questions and fixes</h2>
+        <p class="lead">Still stuck? Email <a href="mailto:block_bridge_support@fa-fo.co.za">our support address</a> and attach the log from the app’s Debug tab.</p>
+      </div>
+      <div>
+        <details open>
+          <summary><h3>How do I add a server to Minecraft on PS5 or PS4?</h3></summary>
+          <p>Minecraft on PlayStation has no button for it. Add the server in Block Bridge on an Android phone instead, tap Connect, and it appears on the console under Play, then Worlds.</p>
+        </details>
+        <details>
+          <summary><h3>My server doesn’t show up in the Worlds list</h3></summary>
+          <p>Keep Block Bridge open on screen, and check that the phone and console are on the same Wi-Fi. Guest networks often block devices from seeing each other. If yours does, connect the console to your phone’s hotspot.</p>
+          <p>If the tab says “Worlds (1)” but the list is empty, the console’s account isn’t allowed to join multiplayer games. Check its Xbox privacy settings and, for a child’s account, the PlayStation family settings.</p>
+        </details>
+        <details>
+          <summary><h3>The console finds the server but can’t connect</h3></summary>
+          <p>If the app says the console was sent to the server, the problem is usually on the server’s side. The most common cause on Minecraft 1.26.70 or newer is a server without HTTPS. The <a href="https://github.com/JarodJames/BlockBridge#troubleshooting">troubleshooting table</a> covers the other causes.</p>
+        </details>
+        <details>
+          <summary><h3>Do I have to keep the app open while I play?</h3></summary>
+          <p>No. Keep it open until it says the console was sent to the server. After that you can close it or lock your phone. Open it again when someone else wants to join.</p>
+        </details>
+        <details>
+          <summary><h3>Can I join a Java server from my console?</h3></summary>
+          <p>Yes, if the server runs Geyser, which lets Bedrock players join Java servers. Geyser must be set to <code>transport: nethernet</code>.</p>
+        </details>
+        <details>
+          <summary><h3>Is Block Bridge an alternative to BedrockTogether?</h3></summary>
+          <p>Yes. Both use a phone to get a console onto a Bedrock server. Block Bridge has no ads, is open source, and is made for NetherNet, the connection Minecraft uses since 26.60. It won’t work with servers that only use RakNet.</p>
+        </details>
+        <details>
+          <summary><h3>Is there an iPhone version?</h3></summary>
+          <p>No, Block Bridge is only on Android. Any Android phone on your Wi-Fi will do, and it’s only needed while a console joins.</p>
+        </details>
+        <details>
+          <summary><h3>Does it come with a server?</h3></summary>
+          <p>No. You need the address of a server you run or are allowed to join.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="close">
+    <div class="wrap">
+      <div>
+        <h2>Get your console onto your server</h2>
+        <p>Block Bridge is free, with nothing to buy inside the app.</p>
+      </div>
+      <div class="actions">
+        <a class="badge" href="https://play.google.com/store/apps/details?id=za.co.dumbdumbdatacenter.blockbridge">
+          <img src="img/google-play-badge.png" width="215" height="83" alt="Get it on Google Play">
+        </a>
+        <a class="btn" href="https://github.com/JarodJames/BlockBridge">
+          <img src="img/github-logo-white.svg" width="24" height="24" alt="">
+          View the code on GitHub
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <ul>
+      <li><a href="https://play.google.com/store/apps/details?id=za.co.dumbdumbdatacenter.blockbridge">Google Play</a></li>
+      <li><a href="https://github.com/JarodJames/BlockBridge">GitHub</a></li>
+      <li><a href="https://github.com/JarodJames/BlockBridge/issues">Report a problem</a></li>
+      <li><a href="mailto:block_bridge_support@fa-fo.co.za">Email support</a></li>
+      <li><a href="https://blockbridgeprivacy.fa-fo.co.za/">Privacy policy</a></li>
+    </ul>
+    <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. PlayStation is a trademark of Sony Interactive Entertainment Inc. Xbox is a trademark of Microsoft Corporation. Nintendo Switch is a trademark of Nintendo. Google Play and the Google Play logo are trademarks of Google LLC. GitHub and the Invertocat logo are trademarks of GitHub, Inc.</p>
+  </div>
+</footer>
+</body>
+</html>
