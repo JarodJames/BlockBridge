@@ -51,5 +51,7 @@ object StatusColors {
     val onlineDark = Color(0xFF8BD18F)
     val offline = Color(0xFFC62828)
     val offlineDark = Color(0xFFFF8A80)
+    val warning = Color(0xFF8A5000)
+    val warningDark = Color(0xFFFFB95C)
     val pending = Color(0xFF9E9E9E)
 }
