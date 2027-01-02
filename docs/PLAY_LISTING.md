@@ -153,7 +153,7 @@ Don't use Minecraft gameplay, console logos or controller-button symbols as the 
 
 URL: `https://blockbridgeprivacy.fa-fo.co.za/`
 
-The page is [block-bridge-privacy-policy.html](../play-store/block-bridge-privacy-policy.html). It is
+The page is [website-privacy/index.html](../website-privacy/index.html). It is
 published on your own website, so upload it again after every change. It must open for anyone, without a login or
 regional blocking. Put the same URL in `privacy_policy_url` in `app/src/main/res/values/strings.xml`,
 which the **Privacy policy** link on the Home screen opens.
