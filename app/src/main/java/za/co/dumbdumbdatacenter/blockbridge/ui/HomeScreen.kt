@@ -106,6 +106,8 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier, onConnect: (Preset) -> Uni
                 }
             }
 
+            server.httpsProblem?.let { Notice(it.message(shown.host), error = true) }
+
             if (bridge.running) {
                 OutlinedButton(
                     onClick = { vm.disconnect() },
@@ -168,10 +170,12 @@ private fun PrivacyPolicyLink(modifier: Modifier) {
 @Composable
 private fun ServerStatusBlock(server: ServerView, onRefresh: () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val (color, label) = when (server.online) {
-        true -> (if (dark) StatusColors.onlineDark else StatusColors.online) to "Server online"
-        false -> (if (dark) StatusColors.offlineDark else StatusColors.offline) to "Server offline"
-        null -> StatusColors.pending to "Checking server…"
+    val (color, label) = when {
+        server.online == null -> StatusColors.pending to "Checking server…"
+        server.online == false -> (if (dark) StatusColors.offlineDark else StatusColors.offline) to "Server offline"
+        // Not green: most consoles are up to date, and those can't join.
+        server.httpsProblem != null -> (if (dark) StatusColors.warningDark else StatusColors.warning) to "Online, HTTPS problem"
+        else -> (if (dark) StatusColors.onlineDark else StatusColors.online) to "Server online"
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(color))

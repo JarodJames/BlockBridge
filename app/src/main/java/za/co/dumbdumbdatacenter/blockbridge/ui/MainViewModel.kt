@@ -62,8 +62,16 @@ class MainViewModel(app: Application, private val saved: SavedStateHandle) : And
                     val result = withContext(Dispatchers.IO) { statusClient.probe(p.host, p.port) }
                     val now = System.currentTimeMillis()
                     _homeStatus.value = when (result) {
-                        is ProbeResult.Online -> ServerView(false, true, result.status, result.latencyMs, null, now)
+                        // Keep the last HTTPS answer on screen until the new one is in.
+                        is ProbeResult.Online -> ServerView(
+                            false, true, result.status, result.latencyMs, null, now,
+                            _homeStatus.value.httpsProblem.takeIf { result.scheme == "http" },
+                        )
                         is ProbeResult.Offline -> ServerView(false, false, null, null, result.reason, now)
+                    }
+                    if (result is ProbeResult.Online && result.scheme == "http") {
+                        val problem = statusClient.httpsProblem(p.host, p.port)
+                        _homeStatus.value = _homeStatus.value.copy(httpsProblem = problem)
                     }
                 }
                 delay(15_000)

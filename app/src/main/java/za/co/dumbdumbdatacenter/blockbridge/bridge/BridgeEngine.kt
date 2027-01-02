@@ -18,6 +18,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import za.co.dumbdumbdatacenter.blockbridge.data.Preset
 import za.co.dumbdumbdatacenter.blockbridge.data.PresetStore
+import za.co.dumbdumbdatacenter.blockbridge.protocol.HttpsProblem
 import za.co.dumbdumbdatacenter.blockbridge.protocol.ProbeResult
 import za.co.dumbdumbdatacenter.blockbridge.protocol.ServerData
 import za.co.dumbdumbdatacenter.blockbridge.protocol.ServerStatus
@@ -36,6 +37,8 @@ data class ServerView(
     val latencyMs: Long? = null,
     val error: String? = null,
     val checkedAt: Long = 0,
+    /** Set while the server is online but consoles that only accept HTTPS can't join it. */
+    val httpsProblem: HttpsProblem? = null,
 )
 
 data class ConsoleView(
@@ -222,7 +225,7 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
         }
     }
 
-    private fun probe(): Boolean {
+    private suspend fun probe(): Boolean {
         val result = statusClient.probe(preset.host, preset.port)
         val now = System.currentTimeMillis()
         val previous = BridgeRuntime.state.value.server
@@ -231,7 +234,10 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
                 discovery.setServerData(card(result.status))
                 if (previous.online != true) BridgeLog.i(tag, "Server online: ${stripFormatting(result.status.name)} ${result.status.version}, ${result.status.players}/${result.status.maxPlayers} players, ${result.latencyMs} ms (${result.scheme})")
                 BridgeLog.d(tag) { "Status ${result.status} in ${result.latencyMs} ms" }
-                updateState { it.copy(server = ServerView(false, true, result.status, result.latencyMs, null, now)) }
+                // Keep the last HTTPS answer on screen until the new one is in.
+                val known = previous.httpsProblem.takeIf { result.scheme == "http" }
+                updateState { it.copy(server = ServerView(false, true, result.status, result.latencyMs, null, now, known)) }
+                if (result.scheme == "http") checkHttps(known)
             }
             is ProbeResult.Offline -> {
                 if (previous.error != result.reason) BridgeLog.w(tag, "Server check failed: ${result.reason}")
@@ -241,6 +247,13 @@ class BridgeEngine(private val context: Context, val preset: Preset) {
             }
         }
         return result is ProbeResult.Online
+    }
+
+    /** The server answered on plain HTTP, which consoles on 1.26.70 or newer refuse. */
+    private suspend fun checkHttps(known: HttpsProblem?) {
+        val problem = statusClient.httpsProblem(preset.host, preset.port)
+        if (problem != null && problem != known) BridgeLog.w(tag, problem.message(preset.host))
+        updateState { s -> if (s.server.online == true) s.copy(server = s.server.copy(httpsProblem = problem)) else s }
     }
 
     /**

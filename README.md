@@ -68,6 +68,9 @@ Other features:
   joining now, consoles currently looking at the LAN list, how many were sent to the server, and
   readable errors such as "UDP port 7551 is in use", "Server not responding" or "Connection
   refused on TCP 19132".
+- **HTTPS warning:** "Online, HTTPS problem" means the server is up, but consoles on 1.26.70 or newer
+  can't join because it has no HTTPS or its certificate isn't trusted. The app looks where the console
+  does: the server's own port and, for port 19132, also 443.
 
 ## Build and install
 
@@ -298,7 +301,7 @@ Turn on debug logging first, connect, and keep the Home tab open.
 | Join times out before "ICE connected" | Wi-Fi blocks device-to-device UDP | Try the phone's hotspot; try Trickle/Both or Resend |
 | The world disappears from the list, or a join stops partway | Block Bridge was closed, or the phone was locked | Open the app and keep it on screen until the console has joined |
 | Console loads, then "Unable to connect to world" after the transfer | Server ports, 443/80 dropped, or Geyser config | Run the `curl` check from outside; see router setup |
-| Consoles on 1.26.70 or newer fail after the transfer (`InitialConnection-115`), but PC and mobile can join | The server uses plain HTTP, or its certificate isn't trusted | Set up HTTPS (section 4 above) |
+| "Online, HTTPS problem" in the app, or consoles on 1.26.70 or newer fail after the transfer (`InitialConnection-115`) while PC and mobile can join | The server uses plain HTTP, or its certificate isn't trusted | Set up HTTPS (section 4 above) |
 | Hangs after "start game" | Mojang changed a login packet | Update the templates (below) |
 | "Connection refused on TCP 19132" | TCP not forwarded, or Geyser not running | Port forward TCP and UDP, Windows Firewall rules |
 | "Server answered, but NetherNet signaling is not enabled" | Geyser on RakNet, or an old build | `transport: nethernet`, Geyser 1273+ |
