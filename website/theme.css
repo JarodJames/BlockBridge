@@ -1,0 +1,49 @@
+/*
+  Every colour on the website is set here. Change a value, save, and both the home page and the
+  "page not found" page follow.
+
+  The first block is for visitors whose device is in light mode. The second is for dark mode, and only
+  lists the colours that differ. If you change a colour that is in both blocks, change it in both.
+*/
+
+:root {
+  color-scheme: light dark;
+
+  /* Page */
+  --page: #ffffff;            /* background */
+  --panel: #eef4ea;           /* tinted background: questions section, code */
+  --text: #1a1d18;            /* headings and main text */
+  --text-soft: #4d5948;       /* supporting text */
+  --line: #d3dacc;            /* thin dividers */
+  --link: #2e7d32;            /* links, "Works, tested", plus and minus signs */
+
+  /* Coloured bands */
+  --brand: #2e7d32;           /* top of the page, last band, picture behind step 3 */
+  --brand-dark: #1b5e20;      /* "What you don't need" band, and buttons under the mouse */
+  --on-brand: #ffffff;        /* text, buttons and logo on the bands */
+  --on-brand-soft: #e1f1e1;   /* small print on the bands */
+  --highlight: #c8e6c9;       /* block in the logo, "No PC" headings, chosen server on the TV */
+  --on-highlight: #0b3d0f;    /* text on the chosen server */
+
+  /* TV and phone drawings */
+  --device: #0e120d;          /* frames and TV stand */
+  --screen: #20261e;          /* TV screen */
+  --screen-row: #343c31;      /* servers that aren't chosen */
+  --screen-text: #ffffff;     /* "Worlds" heading */
+  --screen-text-soft: #c3ccbd; /* names of servers that aren't chosen */
+  --shadow: #00000033;        /* shadow beside the phone */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #121411;
+    --panel: #1b2119;
+    --text: #e3e6de;
+    --text-soft: #b3c0ab;
+    --line: #363d33;
+    --link: #8bd18f;
+
+    --brand: #1f6424;
+    --brand-dark: #16451a;
+  }
+}

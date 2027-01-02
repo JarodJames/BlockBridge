@@ -11,7 +11,7 @@ Default language: **English (South Africa) – en-ZA**.
 
 | Field | Value |
 | --- | --- |
-| App name | Block Bridge |
+| App name | Block Bridge for Minecraft |
 | Package name | `za.co.dumbdumbdatacenter.blockbridge` (can never be changed) |
 | Default language | English – en-ZA |
 | App or game | App |
@@ -33,13 +33,14 @@ Default language: **English (South Africa) – en-ZA**.
 
 ```
 <en-ZA>
-• Connects by itself when you open the app, and stops when you leave it.
-• Nothing runs in the background any more: no notification and no battery settings to change.
+• Shows your Bedrock server in Play → Worlds on your console.
+• Supports consoles on Minecraft 1.26.70 when the server uses HTTPS.
+• Connects by itself when you open the app, and stops when you leave it. Nothing runs in the background.
 • Tells you when a console has been sent to the server, so you know you can close the app.
-• Adds a link to the privacy policy on the Home screen.
-No ads, no accounts, no tracking.
 </en-ZA>
 ```
+
+Google doesn't allow promotion or calls to action in release notes, so leave "no ads" and "please rate us" out.
 
 **Closed test (new personal developer accounts only):** at least 12 testers must stay opted in
 for 14 days in a row before you can apply for production. Tester list:
@@ -51,45 +52,72 @@ for 14 days in a row before you can apply for production. Tester list:
 
 ## 3. Store listing (Grow users → Store presence → Main store listing)
 
-**App name** (max 30): `Block Bridge`
+**App name** (max 30; the app itself keeps the name "Block Bridge" on the phone):
+
+```
+Block Bridge for Minecraft
+```
 
 **Short description** (max 80):
 
 ```
-Join your own Bedrock server from PlayStation, Xbox or Switch over Wi-Fi
+Join Minecraft Bedrock servers on PlayStation and Xbox from your phone.
 ```
+
+Leave "No ads" out of this field too: Play Console seems to treat it as a price or promotion keyword,
+and warns that the app may not be promoted.
 
 **Full description** (max 4000):
 
 ```
-Play on your own Minecraft Bedrock server from a console. Consoles have no "Add Server" button, so Block Bridge makes your server show up as a LAN world in Play → Worlds on PlayStation, Xbox and Nintendo Switch. All you need is your phone and console on the same Wi-Fi.
+Minecraft on consoles has no "Add Server" button. Block Bridge makes the Bedrock server you choose show up as a LAN world in Play → Worlds, so your console can join it. You need only your phone and your console on the same Wi-Fi: no PC, and no DNS settings to change.
 
-HOW IT WORKS
-1. Add your server's address and port in the app.
+There are no ads to sit through, no accounts and no tracking, and the app is open source.
+
+How to join a server
+
+1. Add the server's address and port in Block Bridge.
 2. Tap Connect. After the first time, the app connects by itself when you open it.
-3. On the console, open Minecraft, go to Play → Worlds and pick your server.
+3. On the console, open Minecraft, go to Play → Worlds and pick the server.
 4. Keep the app open until it says the console was sent to the server. Then you can close it.
 
-The console loads twice: once to reach your phone, then again as it moves to your real server, signed in with its own account. Gameplay never goes through your phone, so locking it or using other apps won't interrupt a game. Open Block Bridge again whenever someone else wants to join.
+The console loads twice, which is normal: first it reaches your phone, then it moves to the real server, signed in with its own account. Your game never runs through your phone, so you can lock it or use other apps while you play. Open Block Bridge again when someone else wants to join.
 
-WHAT YOU NEED
-• A Bedrock server that accepts NetherNet (WebRTC) connections, for example Geyser with "transport: nethernet". Older RakNet-only servers will not work.
-• For consoles on Minecraft 1.26.70 or newer, the server must use HTTPS with a trusted certificate.
-• Your phone and console on the same Wi-Fi network. Guest networks and "client isolation" block the connection. The console can also join your phone's hotspot.
-• A console account that is allowed to play multiplayer.
+Check that the server is compatible
 
-FEATURES
+• The server must accept NetherNet (WebRTC) connections, for example a Java server running Geyser with "transport: nethernet". Servers that only use the older RakNet connection will not work.
+• If your console is on Minecraft 1.26.70 or newer, the server must also use HTTPS with a trusted certificate. Add it by its host name (such as play.example.com), not its IP address.
+
+If it isn't your server, ask the owner about these two points before you install.
+
+Consoles
+
+• PlayStation 5 and PlayStation 4: tested. You don't need PlayStation Plus to join.
+• Xbox: should work, but we haven't tested it ourselves yet.
+• Nintendo Switch: not tested, and it may not work.
+
+On your network
+
+• Keep the phone and console on the same Wi-Fi. Guest networks and "client isolation" block the connection. The console can also join your phone's hotspot.
+• The console's account must be allowed to play multiplayer.
+
+Features
+
 • Save several servers and choose a home server
-• See whether a server is online, plus its version, player count and latency
+• See whether a server is online, with its version, player count and latency
 • See which consoles are looking for games and which have joined
 • Connect to your home server from a launcher shortcut
 • Share a debug log if a console won't connect
 • Nothing runs in the background
 
-PRIVACY
-No ads, no accounts, no analytics and no trackers. Block Bridge talks only to consoles on your Wi-Fi and to the servers you add.
+Privacy
+
+Block Bridge talks only to the consoles on your Wi-Fi and to the servers you add. It has no analytics and collects no data about you.
 
 Block Bridge does not include or host a server. You need the address of one you run or are allowed to join.
+
+Need help? Email block_bridge_support@fa-fo.co.za and attach the debug log.
+Source code: https://github.com/JarodJames/BlockBridge
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. PlayStation is a trademark of Sony Interactive Entertainment Inc. Xbox is a trademark of Microsoft Corporation. Nintendo Switch is a trademark of Nintendo.
 ```
@@ -125,7 +153,7 @@ Don't use Minecraft gameplay, console logos or controller-button symbols as the 
 
 URL: `https://blockbridgeprivacy.fa-fo.co.za/`
 
-The page is [block-bridge-privacy-policy.html](../play-store/block-bridge-privacy-policy.html). It is
+The page is [website-privacy/index.html](../website-privacy/index.html). It is
 published on your own website, so upload it again after every change. It must open for anyone, without a login or
 regional blocking. Put the same URL in `privacy_policy_url` in `app/src/main/res/values/strings.xml`,
 which the **Privacy policy** link on the Home screen opens.

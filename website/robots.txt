@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://blockbridge.fa-fo.co.za/sitemap.xml
